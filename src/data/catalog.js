@@ -1,13 +1,14 @@
 export const SHOP_CONFIG = {
   name: 'Siya Bartan Bhandar',
   tagline: 'STEEL · ALUMINIUM · BRASS · COPPER',
-  whatsappNumber: '919179064410',
+  whatsappNumber: '919755766739',
   email: 'shubhamgoysl1995@gmail.com',
   contacts: [
     { name: 'Manoj Goyal', phone: '9893137067', tel: '+919893137067' },
-    { name: 'Shubham Goyal', phone: '9179064410', tel: '+919179064410' },
+    { name: 'Shubham Goyal', phone: '9755766739', tel: '+919755766739' },
   ],
   designedBy: 'Anurag',
+  designedContact: '9179064410',
   address: 'Main Market Road (Update full shop address)',
 };
 

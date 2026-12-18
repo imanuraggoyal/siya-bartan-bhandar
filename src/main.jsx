@@ -223,7 +223,7 @@ function App() {
         <div className="marquee-track">
           <span>✦ BEST OFFERS LIVE: Up to 22% Off Marriage Utensil Sets</span>
           <span>✦ Steel · Aluminium · Brass · Copper — Retail &amp; Bulk Mandi Rates</span>
-          <span>✦ Call/WhatsApp: 9179064410 · 9893137067</span>
+          <span>✦ Call/WhatsApp: 9755766739 · 9893137067</span>
           <span>✦ Enquiry: {SHOP_CONFIG.email}</span>
           <span>✦ BEST OFFERS LIVE: Up to 22% Off Marriage Utensil Sets</span>
           <span>✦ Steel · Aluminium · Brass · Copper — Retail &amp; Bulk Mandi Rates</span>
@@ -343,7 +343,7 @@ function App() {
               <span className="note-icon">✳</span>
               <span>
                 <b>Retail &amp; Wholesale Under One Roof</b>
-                <small>Manoj: 9893137067 · Shubham: 9179064410</small>
+                <small>Manoj: 9893137067 · Shubham: 9755766739</small>
               </span>
             </div>
           </div>
@@ -998,7 +998,7 @@ function App() {
                     {queryState.status === 'sending' ? 'Sending Query...' : 'Send Query to Email'}
                   </button>
                   <small className="query-note">
-                    Delivered to <b>{SHOP_CONFIG.email}</b> · Or call Shubham at 9179064410
+                    Delivered to <b>{SHOP_CONFIG.email}</b> · Or call Shubham at 9755766739
                   </small>
                 </form>
               )}
@@ -1021,8 +1021,8 @@ function App() {
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Siya Bartan Bhandar. All Copyrights Reserved.</span>
           <span>
-            Enquiry: <a href={`mailto:${SHOP_CONFIG.email}`}>{SHOP_CONFIG.email}</a> · Contact:{' '}
-            <a href="tel:+919179064410">9179064410</a>
+            Enquiry: <a href={`mailto:${SHOP_CONFIG.email}`}>{SHOP_CONFIG.email}</a> · Shop Contact:{' '}
+            <a href="tel:+919755766739">9755766739</a>
           </span>
         </div>
         <div className="trademark-note">
