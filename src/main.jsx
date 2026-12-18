@@ -187,23 +187,30 @@ function App() {
   const handleQuerySubmit = async (e) => {
     e.preventDefault();
     if (!queryForm.name.trim() || !queryForm.email.trim() || !queryForm.message.trim()) return;
+    const accessKey = import.meta.env.VITE_WEB3FORMS_KEY;
+    if (!accessKey) {
+      setQueryState({ status: 'fallback', note: 'Use the Email App or WhatsApp button below to send directly.' });
+      return;
+    }
     setQueryState({ status: 'sending', note: '' });
     try {
-      const res = await fetch(`https://formsubmit.co/ajax/${SHOP_CONFIG.email}`, {
+      const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
+          access_key: accessKey,
+          from_name: SHOP_CONFIG.name,
           name: queryForm.name,
           email: queryForm.email,
-          _subject: queryForm.subject || `New Website Query from ${queryForm.name}`,
-          subject: queryForm.subject || 'General Utensil Enquiry',
+          subject: queryForm.subject || `New Website Query from ${queryForm.name}`,
           message: queryForm.message,
         }),
       });
-      if (res.ok) {
+      const data = await res.json();
+      if (res.ok && data.success) {
         setQueryState({
           status: 'sent',
-          note: `Query sent to ${SHOP_CONFIG.email}. (On your very first form test, check Gmail once to click FormSubmit's activation link.)`,
+          note: `Your query has been emailed to ${SHOP_CONFIG.email}. Our team will get back to you shortly.`,
         });
       } else {
         setQueryState({ status: 'fallback', note: 'Use the instant Email App or WhatsApp button below to send directly.' });
