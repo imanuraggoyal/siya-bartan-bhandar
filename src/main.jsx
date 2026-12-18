@@ -23,6 +23,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
+  Copy,
+  Send,
 } from 'lucide-react';
 import {
   SHOP_CONFIG,
@@ -55,6 +57,16 @@ function App() {
   const [sliderPaused, setSliderPaused] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [miniClosed, setMiniClosed] = useState(false);
+
+  // Direct Email Query Form & Copy state
+  const [copiedKey, setCopiedKey] = useState('');
+  const [queryForm, setQueryForm] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: '',
+  });
+  const [queryState, setQueryState] = useState({ status: 'idle', note: '' }); // 'idle' | 'sending' | 'sent' | 'fallback'
 
   const activeSlide = HERO_SLIDES[slideIdx];
   const isMinimized = scrollY > 260;
@@ -154,6 +166,53 @@ function App() {
   const nextSlide = () => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
   const prevSlide = () => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
 
+  const handleCopyText = async (key, text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((curr) => (curr === key ? '' : curr)), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const buildMailtoHref = () => {
+    const sub = encodeURIComponent(queryForm.subject || 'Utensil Enquiry — Siya Bartan Bhandar');
+    const body = encodeURIComponent(
+      `Name: ${queryForm.name}\nEmail / Phone: ${queryForm.email}\n\nQuery:\n${queryForm.message}`
+    );
+    return `mailto:${SHOP_CONFIG.email}?subject=${sub}&body=${body}`;
+  };
+
+  const handleQuerySubmit = async (e) => {
+    e.preventDefault();
+    if (!queryForm.name.trim() || !queryForm.email.trim() || !queryForm.message.trim()) return;
+    setQueryState({ status: 'sending', note: '' });
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${SHOP_CONFIG.email}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          name: queryForm.name,
+          email: queryForm.email,
+          _subject: queryForm.subject || `New Website Query from ${queryForm.name}`,
+          subject: queryForm.subject || 'General Utensil Enquiry',
+          message: queryForm.message,
+        }),
+      });
+      if (res.ok) {
+        setQueryState({
+          status: 'sent',
+          note: `Query sent to ${SHOP_CONFIG.email}. (On your very first form test, check Gmail once to click FormSubmit's activation link.)`,
+        });
+      } else {
+        setQueryState({ status: 'fallback', note: 'Use the instant Email App or WhatsApp button below to send directly.' });
+      }
+    } catch {
+      setQueryState({ status: 'fallback', note: 'Direct network delivery unavailable here — open in Email App or send via WhatsApp below.' });
+    }
+  };
+
   const totalBagCount = cart.reduce((sum, item) => sum + item.qty, 0);
   const shrinkRatio = Math.min(1, scrollY / 260);
   const heroScale = 1 - shrinkRatio * 0.14;
@@ -171,7 +230,7 @@ function App() {
         </div>
       </div>
 
-      <header className="header">
+      <header className={`header ${scrollY > 24 ? 'header--scrolled' : ''}`} style={{ '--nav-accent': activeSlide.colorHex }}>
         <a className="brand" href="#home" onClick={closeMenu}>
           <span className="brand-mark">
             S<span>✦</span>
@@ -190,25 +249,20 @@ function App() {
           <a href="#home" onClick={closeMenu}>Home</a>
           <a href="#offers" onClick={closeMenu}>Best Offers</a>
           <a href="#metals" onClick={closeMenu}>4 Metals</a>
-          <a href="#samples" onClick={closeMenu}>Utensil Samples</a>
+          <a href="#samples" onClick={closeMenu}>Samples</a>
           <a href="#marriage-pooja" onClick={closeMenu}>Marriage &amp; Pooja</a>
           <a href="#gifting" onClick={closeMenu}>Gifting</a>
-          <a href="#contact" onClick={closeMenu}>Contact</a>
+          <a href="#contact" onClick={closeMenu}>Query &amp; Contact</a>
         </nav>
 
         <div className="header-actions">
           <button type="button" className="bag-btn" onClick={() => setCartOpen(true)} aria-label="Open order bag">
-            <ShoppingBag size={16} />
-            <span>Order Bag</span>
+            <ShoppingBag size={15} />
+            <span>Bag</span>
             {totalBagCount > 0 && <em className="bag-count">{totalBagCount}</em>}
           </button>
-          <a
-            className="header-cta"
-            href={waLink('Hello Siya Bartan Bhandar, I would like to enquire about retail or bulk utensils.')}
-            target="_blank"
-            rel="noreferrer"
-          >
-            WhatsApp <ArrowUpRight size={15} />
+          <a className="header-cta" href="#contact">
+            Send Query <ArrowUpRight size={15} />
           </a>
         </div>
       </header>
@@ -765,75 +819,189 @@ function App() {
           <small className="bulk-foot">Direct mandi rates · Custom marriage &amp; corporate packing · GST billing available</small>
         </section>
 
-        {/* CONTACT */}
-        <section className="contact section reveal" id="contact">
-          <div className="contact-copy">
+        {/* CONTACT DETAILS & DIRECT EMAIL QUERY FORM */}
+        <section className="contact-hub section reveal" id="contact">
+          <div className="contact-hub-head">
             <div className="eyebrow">
-              <span></span> WE&apos;D LOVE TO HEAR FROM YOU
+              <span></span> GET IN TOUCH · RETAIL, BULK &amp; GIFTING
             </div>
             <h2>
-              Visit our store or
-              <br />
-              <em>order online today.</em>
+              Ask a question or <em>send a direct query.</em>
             </h2>
-            <p>
-              Questions about gauge, weight, wedding package customization, or wholesale transport? Call, email, or WhatsApp our team directly.
-            </p>
-            <div className="contact-cta-group">
-              <a
-                className="btn btn-dark"
-                href={waLink('Hello Siya Bartan Bhandar, I would like to enquire.')}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle size={17} /> WhatsApp 9179064410
-              </a>
-              <a className="btn btn-outline" href={`mailto:${SHOP_CONFIG.email}`}>
-                <Mail size={16} /> Email Enquiry
-              </a>
-            </div>
           </div>
-          <div className="contact-details">
-            <div className="contact-row">
-              <span className="contact-icon">
-                <Phone />
-              </span>
-              <div>
-                <small>DIRECT CONTACTS (CALL / WHATSAPP)</small>
-                {SHOP_CONFIG.contacts.map((person) => (
-                  <b key={person.phone}>
-                    {person.name} —{' '}
-                    <a className="contact-link" href={`tel:${person.tel}`}>
-                      {person.phone}
-                    </a>
-                  </b>
-                ))}
-                <p>Tap any number to call directly for retail or bulk enquiries.</p>
+
+          <div className="contact-hub-grid">
+            {/* LEFT PANEL: Contact Details (inspired by reference card) */}
+            <div className="dark-card contact-info-card">
+              <h3>Contact Details</h3>
+
+              <div className="info-tile">
+                <div className="info-tile-left">
+                  <span className="tile-icon">
+                    <Mail size={17} />
+                  </span>
+                  <div>
+                    <small>EMAIL ADDRESS</small>
+                    <a href={`mailto:${SHOP_CONFIG.email}`}>{SHOP_CONFIG.email}</a>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="copy-tile-btn"
+                  onClick={() => handleCopyText('email', SHOP_CONFIG.email)}
+                  aria-label="Copy email address"
+                  title="Copy email"
+                >
+                  {copiedKey === 'email' ? <Check size={15} /> : <Copy size={15} />}
+                </button>
               </div>
-            </div>
-            <div className="contact-row">
-              <span className="contact-icon">
-                <Mail />
-              </span>
-              <div>
-                <small>ENQUIRY MAIL ID</small>
-                <b>
-                  <a className="contact-link" href={`mailto:${SHOP_CONFIG.email}`}>
-                    {SHOP_CONFIG.email}
+
+              {SHOP_CONFIG.contacts.map((person) => (
+                <div className="info-tile" key={person.phone}>
+                  <div className="info-tile-left">
+                    <span className="tile-icon">
+                      <Phone size={17} />
+                    </span>
+                    <div>
+                      <small>{person.name.toUpperCase()}</small>
+                      <a href={`tel:${person.tel}`}>+91 {person.phone}</a>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-tile-btn"
+                    onClick={() => handleCopyText(person.phone, person.phone)}
+                    aria-label={`Copy ${person.name} phone`}
+                    title="Copy number"
+                  >
+                    {copiedKey === person.phone ? <Check size={15} /> : <Copy size={15} />}
+                  </button>
+                </div>
+              ))}
+
+              <div className="info-tile">
+                <div className="info-tile-left">
+                  <span className="tile-icon">
+                    <MapPin size={17} />
+                  </span>
+                  <div>
+                    <small>STORE &amp; SPECIALTY</small>
+                    <span>{SHOP_CONFIG.name} · Steel, Aluminium, Brass &amp; Copper</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="connect-platforms">
+                <small>CONNECT DIRECTLY</small>
+                <div className="platform-pills">
+                  <a
+                    href={waLink('Hello Siya Bartan Bhandar, I have a query about your utensils.')}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageCircle size={15} /> WhatsApp <ArrowUpRight size={13} />
                   </a>
-                </b>
-                <p>Send bulk rate lists, marriage sets &amp; corporate gifting enquiries.</p>
+                  <a href={`mailto:${SHOP_CONFIG.email}`}>
+                    <Mail size={15} /> Gmail <ArrowUpRight size={13} />
+                  </a>
+                </div>
               </div>
             </div>
-            <div className="contact-row">
-              <span className="contact-icon">
-                <MapPin />
-              </span>
-              <div>
-                <small>VISIT OUR STORE · DEALS IN</small>
-                <b>{SHOP_CONFIG.name} — Steel, Aluminium, Brass &amp; Copper</b>
-                <p>{SHOP_CONFIG.address}</p>
-              </div>
+
+            {/* RIGHT PANEL: Send a Direct Message / Query Form */}
+            <div className="dark-card query-form-card">
+              <h3>Send a Direct Query</h3>
+
+              {queryState.status === 'sent' || queryState.status === 'fallback' ? (
+                <div className="query-feedback">
+                  <div className="query-feedback-icon">
+                    <Check size={24} />
+                  </div>
+                  <h4>
+                    {queryState.status === 'sent' ? 'Query Submitted!' : 'Ready to Send Your Query'}
+                  </h4>
+                  <p>{queryState.note}</p>
+                  <div className="query-feedback-actions">
+                    <a className="gradient-submit-btn" href={buildMailtoHref()}>
+                      <Mail size={16} /> Open in Email App
+                    </a>
+                    <a
+                      className="platform-pill-btn"
+                      href={waLink(
+                        `*New Query — ${SHOP_CONFIG.name}*\nName: ${queryForm.name}\nContact: ${queryForm.email}\nSubject: ${queryForm.subject}\nMessage: ${queryForm.message}`
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MessageCircle size={16} /> Also Send on WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      className="reset-query-btn"
+                      onClick={() => {
+                        setQueryForm({ name: '', email: '', subject: '', message: '' });
+                        setQueryState({ status: 'idle', note: '' });
+                      }}
+                    >
+                      Send Another Query
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form className="direct-query-form" onSubmit={handleQuerySubmit}>
+                  <div className="form-row-2">
+                    <label>
+                      <span>Your Name</span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Manoj / Customer Name"
+                        value={queryForm.name}
+                        onChange={(e) => setQueryForm({ ...queryForm, name: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <span>Your Email or Phone</span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="name@example.com / 98XXXXXXXX"
+                        value={queryForm.email}
+                        onChange={(e) => setQueryForm({ ...queryForm, email: e.target.value })}
+                      />
+                    </label>
+                  </div>
+
+                  <label>
+                    <span>Subject</span>
+                    <input
+                      type="text"
+                      placeholder="Bulk Rate / 51-Pc Marriage Set / Pooja & Gifting Enquiry"
+                      value={queryForm.subject}
+                      onChange={(e) => setQueryForm({ ...queryForm, subject: e.target.value })}
+                    />
+                  </label>
+
+                  <label>
+                    <span>Message</span>
+                    <textarea
+                      rows={5}
+                      required
+                      placeholder="Tell us what utensils (Steel, Aluminium, Brass, Copper), quantity (retail or bulk), or gifting set you need..."
+                      value={queryForm.message}
+                      onChange={(e) => setQueryForm({ ...queryForm, message: e.target.value })}
+                    />
+                  </label>
+
+                  <button type="submit" className="gradient-submit-btn" disabled={queryState.status === 'sending'}>
+                    <Send size={16} />
+                    {queryState.status === 'sending' ? 'Sending Query...' : 'Send Query to Email'}
+                  </button>
+                  <small className="query-note">
+                    Delivered to <b>{SHOP_CONFIG.email}</b> · Or call Shubham at 9179064410
+                  </small>
+                </form>
+              )}
             </div>
           </div>
         </section>
