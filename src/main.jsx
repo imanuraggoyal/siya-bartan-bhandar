@@ -29,6 +29,7 @@ import {
 import {
   SHOP_CONFIG,
   HERO_SLIDES,
+  SHOWCASE_GALLERY,
   METALS,
   BEST_OFFERS,
   PRODUCTS,
@@ -55,6 +56,9 @@ function App() {
   // Interactive Hero Slider & Scroll-Minimize state
   const [slideIdx, setSlideIdx] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
+  const [sliderExpanded, setSliderExpanded] = useState(false);
+  const [hoveredCardId, setHoveredCardId] = useState(null);
+  const [hoveredPreviewImg, setHoveredPreviewImg] = useState(null);
   const [scrollY, setScrollY] = useState(0);
   const [miniClosed, setMiniClosed] = useState(false);
 
@@ -186,25 +190,28 @@ function App() {
 
   const handleQuerySubmit = async (e) => {
     e.preventDefault();
-    if (!queryForm.name.trim() || !queryForm.email.trim() || !queryForm.message.trim()) return;
+    const contactVal = queryForm.email.trim();
+    if (!queryForm.name.trim() || !contactVal || !queryForm.message.trim()) return;
     const accessKey = import.meta.env.VITE_WEB3FORMS_KEY;
     if (!accessKey) {
       setQueryState({ status: 'fallback', note: 'Use the Email App or WhatsApp button below to send directly.' });
       return;
     }
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactVal);
     setQueryState({ status: 'sending', note: '' });
     try {
+      const payload = {
+        access_key: accessKey,
+        from_name: SHOP_CONFIG.name,
+        name: queryForm.name.trim(),
+        subject: queryForm.subject.trim() || `New Website Query from ${queryForm.name.trim()}`,
+        message: `Contact: ${contactVal}\n\n${queryForm.message.trim()}`,
+        ...(isEmail ? { email: contactVal } : { phone: contactVal }),
+      };
       const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          access_key: accessKey,
-          from_name: SHOP_CONFIG.name,
-          name: queryForm.name,
-          email: queryForm.email,
-          subject: queryForm.subject || `New Website Query from ${queryForm.name}`,
-          message: queryForm.message,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -213,7 +220,10 @@ function App() {
           note: `Your query has been emailed to ${SHOP_CONFIG.email}. Our team will get back to you shortly.`,
         });
       } else {
-        setQueryState({ status: 'fallback', note: 'Use the instant Email App or WhatsApp button below to send directly.' });
+        setQueryState({
+          status: 'fallback',
+          note: data.message || 'Use the instant Email App or WhatsApp button below to send directly.',
+        });
       }
     } catch {
       setQueryState({ status: 'fallback', note: 'Direct network delivery unavailable here — open in Email App or send via WhatsApp below.' });
@@ -355,12 +365,18 @@ function App() {
             </div>
           </div>
 
-          {/* AUTO-ZOOMING INTERACTIVE SLIDER (minimizes on scroll) */}
+          {/* AUTO-ZOOMING INTERACTIVE SLIDER (expands all images on hover, minimizes on mouse leave or scroll) */}
           <div
-            className={`hero-slider-wrap anim-hero-delay ${isMinimized ? 'is-scrolled-past' : ''}`}
-            style={{ transform: `scale(${heroScale})`, opacity: Math.max(0.25, 1 - shrinkRatio * 0.7) }}
-            onMouseEnter={() => setSliderPaused(true)}
-            onMouseLeave={() => setSliderPaused(false)}
+            className={`hero-slider-wrap anim-hero-delay ${isMinimized ? 'is-scrolled-past' : ''} ${sliderExpanded ? 'is-hover-expanded' : ''}`}
+            style={{ transform: `scale(${sliderExpanded ? 1.03 : heroScale})`, opacity: Math.max(0.25, 1 - shrinkRatio * 0.7) }}
+            onMouseEnter={() => {
+              setSliderPaused(true);
+              setSliderExpanded(true);
+            }}
+            onMouseLeave={() => {
+              setSliderPaused(false);
+              setSliderExpanded(false);
+            }}
           >
             <div className="hero-slider">
               <div key={activeSlide.id} className="slide-frame">
@@ -404,6 +420,32 @@ function App() {
                   {justAddedId === activeSlide.id ? <Check size={15} /> : <Plus size={15} />}
                   {justAddedId === activeSlide.id ? 'Added' : 'Order'}
                 </button>
+              </div>
+            </div>
+
+            {/* EXPANDABLE ALL-IMAGES GALLERY DRAWER ON MOUSE HOVER (minimizes on mouse leave) */}
+            <div className={`hover-expand-gallery ${sliderExpanded ? 'open' : ''}`} aria-hidden={!sliderExpanded}>
+              <div className="expand-gallery-head">
+                <span>All Traditional Indian Utensils ({SHOWCASE_GALLERY.length})</span>
+                <small>Hover any photo to preview · Move mouse out to minimize</small>
+              </div>
+              <div className="expand-gallery-grid">
+                {SHOWCASE_GALLERY.map((g, gIdx) => (
+                  <button
+                    key={g.label}
+                    type="button"
+                    className={`expand-thumb-card ${HERO_SLIDES[slideIdx]?.image === g.image ? 'active' : ''}`}
+                    onMouseEnter={() => {
+                      const matchIdx = HERO_SLIDES.findIndex((s) => s.image === g.image);
+                      if (matchIdx >= 0) setSlideIdx(matchIdx);
+                    }}
+                    onClick={() => jumpToSamples(g.metal)}
+                    style={{ '--stagger': `${gIdx * 45}ms` }}
+                  >
+                    <SmartImage src={g.image} alt={g.label} category={g.metal} />
+                    <span>{g.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -622,12 +664,38 @@ function App() {
             {filteredProducts.map((p) => {
               const displayPrice = priceMode === 'bulk' ? p.bulkPrice : p.retailPrice;
               const isAdded = justAddedId === p.id;
+              const isCardHovered = hoveredCardId === p.id;
+              const shownImage = isCardHovered && hoveredPreviewImg ? hoveredPreviewImg : p.image;
               return (
-                <article className="product-card" key={p.id}>
+                <article
+                  className={`product-card ${isCardHovered ? 'is-expanded-card' : ''}`}
+                  key={p.id}
+                  onMouseEnter={() => {
+                    setHoveredCardId(p.id);
+                    setHoveredPreviewImg(p.image);
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredCardId(null);
+                    setHoveredPreviewImg(null);
+                  }}
+                >
                   <div className="product-image">
-                    <SmartImage src={p.image} alt={p.name} category={p.category} />
+                    <SmartImage src={shownImage} alt={p.name} category={p.category} />
                     <span className="prod-tag">{p.tag}</span>
                     <span className="prod-cat">{p.category}</span>
+                    <div className={`card-gallery-drawer ${isCardHovered ? 'open' : ''}`}>
+                      {SHOWCASE_GALLERY.map((g) => (
+                        <button
+                          key={g.label}
+                          type="button"
+                          className={`mini-gallery-pill ${shownImage === g.image ? 'active' : ''}`}
+                          onMouseEnter={() => setHoveredPreviewImg(g.image)}
+                          title={g.label}
+                        >
+                          <img src={g.image} alt={g.label} />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="product-body">
                     <h3>{p.name}</h3>

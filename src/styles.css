@@ -426,6 +426,75 @@ button { font-family: inherit; cursor: pointer; }
 }
 .slider-thumb.active { background: #fff; color: #173d32; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); }
 
+/* HOVER-EXPAND ALL IMAGES & AUTO-MINIMIZE ON MOUSE LEAVE */
+.hero-slider-wrap.is-hover-expanded { z-index: 25; }
+.hover-expand-gallery {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  margin-top: 0;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  box-shadow: 0 18px 40px rgba(17, 36, 29, 0.14);
+  transform: translateY(-6px) scale(0.97);
+  transition: max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, transform 0.32s ease, margin-top 0.32s ease, padding 0.32s ease;
+  padding: 0 10px;
+}
+.hover-expand-gallery.open {
+  max-height: 220px;
+  opacity: 1;
+  margin-top: 10px;
+  padding: 10px;
+  border-color: #dfd8c7;
+  transform: translateY(0) scale(1);
+}
+.expand-gallery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.expand-gallery-head span { font-size: 10.5px; font-weight: 700; color: #173d32; }
+.expand-gallery-head small { font-size: 9.5px; color: #8c7042; }
+.expand-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+.expand-thumb-card {
+  background: #f5f2e9;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  padding: 3px;
+  text-align: center;
+  overflow: hidden;
+  transition: transform 0.22s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.expand-thumb-card:hover, .expand-thumb-card.active {
+  transform: translateY(-3px) scale(1.04);
+  border-color: #b58b50;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+}
+.expand-thumb-card img {
+  width: 100%;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+.expand-thumb-card span {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #1e2c25;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .image-stamp {
   position: absolute;
   right: -16px;
@@ -660,12 +729,48 @@ button { font-family: inherit; cursor: pointer; }
   border: 1px solid #e7e2d5;
   display: flex;
   flex-direction: column;
-  transition: transform 0.25s, box-shadow 0.25s;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
 }
-.product-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.06); }
-.product-image { height: 220px; position: relative; overflow: hidden; background: #eee; }
-.product-image img, .product-image .smart-fallback { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
-.product-card:hover .product-image img { transform: scale(1.05); }
+.product-card:hover { transform: translateY(-6px); box-shadow: 0 18px 36px rgba(23, 61, 50, 0.12); }
+.product-image { height: 230px; position: relative; overflow: hidden; background: #eee; transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.product-card.is-expanded-card .product-image { height: 268px; }
+.product-image > img, .product-image > .smart-fallback { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+.product-card:hover .product-image > img { transform: scale(1.09); }
+.card-gallery-drawer {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(15, 32, 26, 0.86);
+  backdrop-filter: blur(6px);
+  border-radius: 7px;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(16px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+}
+.card-gallery-drawer.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+.mini-gallery-pill {
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  height: 36px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.mini-gallery-pill:hover, .mini-gallery-pill.active { transform: scale(1.08); border-color: #e2be7b; }
+.mini-gallery-pill img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.product-card.is-expanded-card .prod-tag { bottom: 58px; }
 .prod-tag {
   position: absolute;
   left: 12px;
@@ -676,6 +781,7 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 700;
   letter-spacing: 0.1em;
   color: #8a6a3e;
+  transition: bottom 0.3s ease;
 }
 .prod-cat {
   position: absolute;
