@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   ArrowRight,
   Phone,
+  Mail,
   MessageCircle,
   MapPin,
   PackageCheck,
@@ -19,9 +20,13 @@ import {
   HeartHandshake,
   Check,
   Plus,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
 } from 'lucide-react';
 import {
   SHOP_CONFIG,
+  HERO_SLIDES,
   METALS,
   BEST_OFFERS,
   PRODUCTS,
@@ -45,6 +50,33 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [justAddedId, setJustAddedId] = useState(null);
 
+  // Interactive Hero Slider & Scroll-Minimize state
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const [scrollY, setScrollY] = useState(0);
+  const [miniClosed, setMiniClosed] = useState(false);
+
+  const activeSlide = HERO_SLIDES[slideIdx];
+  const isMinimized = scrollY > 260;
+
+  useEffect(() => {
+    if (sliderPaused) return undefined;
+    const id = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4200);
+    return () => clearInterval(id);
+  }, [sliderPaused]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      setScrollY(y);
+      if (y <= 140) setMiniClosed(false);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return PRODUCTS.filter((p) => {
@@ -54,7 +86,6 @@ function App() {
     });
   }, [activeTab, query]);
 
-  // Lightweight scroll-reveal observer for smooth home & section animations
   useEffect(() => {
     const els = document.querySelectorAll('.reveal');
     if (!('IntersectionObserver' in window)) {
@@ -84,14 +115,15 @@ function App() {
       if (existing) {
         return prev.map((c) => (c.id === item.id ? { ...c, qty: c.qty + 1 } : c));
       }
+      const retail = item.retailPrice ?? item.price;
       return [
         ...prev,
         {
           id: item.id,
           name: item.name || item.title,
           category: item.category || item.metal || 'Package',
-          retailPrice: item.retailPrice ?? item.price,
-          bulkPrice: item.bulkPrice ?? Math.round((item.price || item.retailPrice) * 0.85),
+          retailPrice: retail,
+          bulkPrice: item.bulkPrice ?? Math.round(retail * 0.85),
           bulkMin: item.bulkMin || 'Bulk pack',
           tier: preferredTier === 'bulk' && item.bulkPrice ? 'bulk' : 'retail',
           qty: 1,
@@ -119,18 +151,23 @@ function App() {
     document.getElementById('samples')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const nextSlide = () => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+  const prevSlide = () => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+
   const totalBagCount = cart.reduce((sum, item) => sum + item.qty, 0);
+  const shrinkRatio = Math.min(1, scrollY / 260);
+  const heroScale = 1 - shrinkRatio * 0.14;
 
   return (
     <>
       <div className="offer-marquee" aria-label="Festive and Wholesale Offers">
         <div className="marquee-track">
           <span>✦ BEST OFFERS LIVE: Up to 22% Off Marriage Utensil Sets</span>
-          <span>✦ Steel · Aluminium · Brass · Copper — Retail & Bulk Mandi Rates</span>
-          <span>✦ Flat ₹400 Off Copper Gift Boxes</span>
-          <span>✦ Pooja Thalis & Return Gifts Ready to Order Online</span>
+          <span>✦ Steel · Aluminium · Brass · Copper — Retail &amp; Bulk Mandi Rates</span>
+          <span>✦ Call/WhatsApp: 9179064410 · 9893137067</span>
+          <span>✦ Enquiry: {SHOP_CONFIG.email}</span>
           <span>✦ BEST OFFERS LIVE: Up to 22% Off Marriage Utensil Sets</span>
-          <span>✦ Steel · Aluminium · Brass · Copper — Retail & Bulk Mandi Rates</span>
+          <span>✦ Steel · Aluminium · Brass · Copper — Retail &amp; Bulk Mandi Rates</span>
         </div>
       </div>
 
@@ -154,7 +191,7 @@ function App() {
           <a href="#offers" onClick={closeMenu}>Best Offers</a>
           <a href="#metals" onClick={closeMenu}>4 Metals</a>
           <a href="#samples" onClick={closeMenu}>Utensil Samples</a>
-          <a href="#marriage-pooja" onClick={closeMenu}>Marriage & Pooja</a>
+          <a href="#marriage-pooja" onClick={closeMenu}>Marriage &amp; Pooja</a>
           <a href="#gifting" onClick={closeMenu}>Gifting</a>
           <a href="#contact" onClick={closeMenu}>Contact</a>
         </nav>
@@ -177,21 +214,51 @@ function App() {
       </header>
 
       <main>
-        {/* HERO WITH ANIMATED SPOTLIGHT */}
-        <section className="hero" id="home">
+        {/* HERO WITH INTERACTIVE COLOUR THEME & AUTO-ZOOM UTENSIL SLIDER */}
+        <section
+          className="hero"
+          id="home"
+          style={{
+            '--slide-accent': activeSlide.colorHex,
+            '--slide-glow': activeSlide.glow,
+          }}
+        >
           <div className="hero-glow" aria-hidden="true" />
+          <div className="hero-glow-right" aria-hidden="true" />
+
           <div className="hero-copy anim-hero">
             <div className="eyebrow">
-              <span></span> RETAIL & BULK · ORDER ONLINE
+              <span></span> RETAIL &amp; BULK · ORDER ONLINE
             </div>
             <h1>
-              Crafted in <em>four metals,</em>
+              Crafted in <em style={{ color: activeSlide.colorHex }}>four metals,</em>
               <br />
               made for every home.
             </h1>
             <p>
-              Shop <b>Steel, Aluminium, Brass & Copper</b> utensils online for your kitchen, wedding trousseau, pooja room, or wholesale business. Enjoy live festive combos and direct mandi rates.
+              Shop <b>Steel, Aluminium, Brass &amp; Copper</b> utensils online for your kitchen, wedding trousseau, pooja room, or wholesale business. Enjoy live festive combos and direct mandi rates.
             </p>
+
+            {/* Interactive colour & metal theme selector */}
+            <div className="color-theme-bar" aria-label="Interactive metal colour showcase">
+              <small>Live Metal Theme:</small>
+              <div className="color-swatches">
+                {HERO_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`swatch-dot ${idx === slideIdx ? 'active' : ''}`}
+                    style={{ background: s.colorHex }}
+                    onClick={() => setSlideIdx(idx)}
+                    title={`${s.metal}: ${s.title}`}
+                    aria-label={`Select ${s.metal} slide`}
+                  />
+                ))}
+              </div>
+              <span className="active-metal-label" style={{ color: activeSlide.colorHex }}>
+                {activeSlide.metal}
+              </span>
+            </div>
 
             <div className="metal-pills">
               {METALS.map((m) => (
@@ -201,12 +268,16 @@ function App() {
                 </button>
               ))}
               <button type="button" className="metal-pill accent-pill" onClick={() => jumpToSamples('Marriage')}>
-                Marriage & Pooja
+                Marriage &amp; Pooja
               </button>
             </div>
 
             <div className="hero-actions">
-              <a className="btn btn-dark shimmer-btn" href="#offers">
+              <a
+                className="btn btn-dark shimmer-btn"
+                style={{ background: activeSlide.accentBg }}
+                href="#offers"
+              >
                 <Sparkles size={16} /> Explore Best Offers <ArrowRight size={16} />
               </a>
               <a className="text-link" href="#samples">
@@ -217,29 +288,82 @@ function App() {
             <div className="hero-note">
               <span className="note-icon">✳</span>
               <span>
-                <b>Retail & Wholesale Under One Roof</b>
-                <small>Single pieces, Shadi sets & bulk transport orders</small>
+                <b>Retail &amp; Wholesale Under One Roof</b>
+                <small>Manoj: 9893137067 · Shubham: 9179064410</small>
               </span>
             </div>
           </div>
 
-          <div className="hero-visual anim-hero-delay">
-            <SmartImage
-              src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1500&q=90"
-              alt="Siya Bartan Bhandar Steel, Brass, Copper and Aluminium Kitchenware"
-              category="Brass"
-            />
-            <div className="image-stamp float-slow">
+          {/* AUTO-ZOOMING INTERACTIVE SLIDER (minimizes on scroll) */}
+          <div
+            className={`hero-slider-wrap anim-hero-delay ${isMinimized ? 'is-scrolled-past' : ''}`}
+            style={{ transform: `scale(${heroScale})`, opacity: Math.max(0.25, 1 - shrinkRatio * 0.7) }}
+            onMouseEnter={() => setSliderPaused(true)}
+            onMouseLeave={() => setSliderPaused(false)}
+          >
+            <div className="hero-slider">
+              <div key={activeSlide.id} className="slide-frame">
+                <SmartImage
+                  src={activeSlide.image}
+                  alt={activeSlide.title}
+                  category={activeSlide.metal}
+                  className="slide-zoom-img"
+                />
+                <div className="slide-overlay" style={{ background: `linear-gradient(to top, rgba(16,32,26,0.9) 5%, rgba(16,32,26,0.18) 55%, transparent)` }} />
+              </div>
+
+              <span className="slide-badge" style={{ background: activeSlide.colorHex }}>
+                {activeSlide.tag}
+              </span>
+
+              <div className="slider-nav-btns">
+                <button type="button" onClick={prevSlide} aria-label="Previous utensil">
+                  <ChevronLeft size={18} />
+                </button>
+                <button type="button" onClick={nextSlide} aria-label="Next utensil">
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+
+              <div className="slide-caption">
+                <div>
+                  <small>{activeSlide.metal} Collection</small>
+                  <h3>{activeSlide.title}</h3>
+                  <div className="slide-prices">
+                    <strong>{formatINR(activeSlide.price)}</strong>
+                    <span>Bulk: {formatINR(activeSlide.bulkPrice)} ({activeSlide.bulkMin})</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="slide-order-btn"
+                  style={{ background: activeSlide.colorHex }}
+                  onClick={() => addToCart(activeSlide, priceMode)}
+                >
+                  {justAddedId === activeSlide.id ? <Check size={15} /> : <Plus size={15} />}
+                  {justAddedId === activeSlide.id ? 'Added' : 'Order'}
+                </button>
+              </div>
+            </div>
+
+            <div className="slider-thumbs">
+              {HERO_SLIDES.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`slider-thumb ${idx === slideIdx ? 'active' : ''}`}
+                  style={idx === slideIdx ? { borderColor: s.colorHex } : undefined}
+                  onClick={() => setSlideIdx(idx)}
+                >
+                  <span>{s.metal}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="image-stamp float-slow" style={{ borderColor: activeSlide.colorHex }}>
               <span>UP TO</span>
               <b>22% OFF</b>
-              <small>SHADI & GIFT SETS</small>
-            </div>
-            <div className="floating-card float-gentle">
-              <span>✦</span>
-              <div>
-                <b>Online Order + WhatsApp Confirm</b>
-                <small>Retail doorstep & Bulk mandi dispatch</small>
-              </div>
+              <small>SHADI &amp; GIFT SETS</small>
             </div>
           </div>
         </section>
@@ -250,28 +374,28 @@ function App() {
             <PackageCheck />
             <span>
               <b>4 Pure Metals</b>
-              <small>Steel, Aluminium, Brass & Copper</small>
+              <small>Steel, Aluminium, Brass &amp; Copper</small>
             </span>
           </div>
           <div>
             <Truck />
             <span>
-              <b>Retail & Bulk Online</b>
-              <small>Tiered wholesale prices for events & stores</small>
+              <b>Retail &amp; Bulk Online</b>
+              <small>Tiered wholesale prices for events &amp; stores</small>
             </span>
           </div>
           <div>
             <Flame />
             <span>
-              <b>Marriage & Pooja Ready</b>
-              <small>21, 51 & 101-piece Shadi & temple sets</small>
+              <b>Marriage &amp; Pooja Ready</b>
+              <small>21, 51 &amp; 101-piece Shadi &amp; temple sets</small>
             </span>
           </div>
           <div>
             <ShieldCheck />
             <span>
               <b>Curated Gifting</b>
-              <small>Velvet boxes & custom bulk hampers</small>
+              <small>Velvet boxes &amp; custom bulk hampers</small>
             </span>
           </div>
         </section>
@@ -281,7 +405,7 @@ function App() {
           <div className="section-head">
             <div>
               <div className="eyebrow">
-                <span></span> SEASONAL & BULK SAVINGS
+                <span></span> SEASONAL &amp; BULK SAVINGS
               </div>
               <h2>
                 Today&apos;s <em>best offers</em> for home &amp; bulk.
@@ -653,16 +777,21 @@ function App() {
               <em>order online today.</em>
             </h2>
             <p>
-              Questions about gauge, weight, wedding package customization, or wholesale transport? Reach out to our team directly.
+              Questions about gauge, weight, wedding package customization, or wholesale transport? Call, email, or WhatsApp our team directly.
             </p>
-            <a
-              className="btn btn-dark"
-              href={waLink('Hello Siya Bartan Bhandar, I would like to enquire.')}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle size={17} /> Chat on WhatsApp
-            </a>
+            <div className="contact-cta-group">
+              <a
+                className="btn btn-dark"
+                href={waLink('Hello Siya Bartan Bhandar, I would like to enquire.')}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={17} /> WhatsApp 9179064410
+              </a>
+              <a className="btn btn-outline" href={`mailto:${SHOP_CONFIG.email}`}>
+                <Mail size={16} /> Email Enquiry
+              </a>
+            </div>
           </div>
           <div className="contact-details">
             <div className="contact-row">
@@ -670,11 +799,30 @@ function App() {
                 <Phone />
               </span>
               <div>
-                <small>CONTACT PERSONS</small>
+                <small>DIRECT CONTACTS (CALL / WHATSAPP)</small>
                 {SHOP_CONFIG.contacts.map((person) => (
-                  <b key={person}>{person}</b>
+                  <b key={person.phone}>
+                    {person.name} —{' '}
+                    <a className="contact-link" href={`tel:${person.tel}`}>
+                      {person.phone}
+                    </a>
+                  </b>
                 ))}
-                <p>Add shop phone number in src/data/catalog.js for one-tap WhatsApp &amp; calls.</p>
+                <p>Tap any number to call directly for retail or bulk enquiries.</p>
+              </div>
+            </div>
+            <div className="contact-row">
+              <span className="contact-icon">
+                <Mail />
+              </span>
+              <div>
+                <small>ENQUIRY MAIL ID</small>
+                <b>
+                  <a className="contact-link" href={`mailto:${SHOP_CONFIG.email}`}>
+                    {SHOP_CONFIG.email}
+                  </a>
+                </b>
+                <p>Send bulk rate lists, marriage sets &amp; corporate gifting enquiries.</p>
               </div>
             </div>
             <div className="contact-row">
@@ -682,19 +830,9 @@ function App() {
                 <MapPin />
               </span>
               <div>
-                <small>VISIT OUR STORE</small>
-                <b>{SHOP_CONFIG.name}</b>
+                <small>VISIT OUR STORE · DEALS IN</small>
+                <b>{SHOP_CONFIG.name} — Steel, Aluminium, Brass &amp; Copper</b>
                 <p>{SHOP_CONFIG.address}</p>
-              </div>
-            </div>
-            <div className="contact-row">
-              <span className="contact-icon">
-                <PackageCheck />
-              </span>
-              <div>
-                <small>DEALS IN</small>
-                <b>Steel · Aluminium · Brass · Copper</b>
-                <p>Retail, Bulk Wholesale, Marriage Sets, Pooja Items &amp; Gift Hampers</p>
               </div>
             </div>
           </div>
@@ -713,11 +851,51 @@ function App() {
         </a>
         <p>Steel, Aluminium, Brass &amp; Copper essentials for everyday kitchens, sacred poojas &amp; grand celebrations.</p>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Siya Bartan Bhandar. All rights reserved.</span>
-          <span>Retail · Bulk Wholesale · Marriage &amp; Gifting · Online Orders</span>
+          <span>© {new Date().getFullYear()} Siya Bartan Bhandar. All Copyrights Reserved.</span>
+          <span>
+            Enquiry: <a href={`mailto:${SHOP_CONFIG.email}`}>{SHOP_CONFIG.email}</a> · Contact:{' '}
+            <a href="tel:+919179064410">9179064410</a>
+          </span>
         </div>
-        <div className="trademark-note">Trademark note: ML (as provided; please confirm exact registration wording).</div>
+        <div className="trademark-note">
+          Designed &amp; Registered by <b>{SHOP_CONFIG.designedBy}</b> · All Copyrights Reserved · Contact:{' '}
+          <a href="tel:+919179064410">9179064410</a>
+        </div>
       </footer>
+
+      {/* MINIMIZED FLOATING UTENSIL SLIDER WHEN SCROLLED DOWN */}
+      {isMinimized && !miniClosed && (
+        <aside className="mini-slider-dock" aria-label="Minimized utensil preview">
+          <div className="mini-thumb-wrap">
+            <SmartImage
+              src={activeSlide.image}
+              alt={activeSlide.title}
+              category={activeSlide.metal}
+              className="mini-zoom-img"
+            />
+          </div>
+          <div className="mini-info">
+            <small style={{ color: activeSlide.colorHex }}>{activeSlide.metal} · {formatINR(activeSlide.price)}</small>
+            <strong>{activeSlide.title}</strong>
+          </div>
+          <div className="mini-controls">
+            <button type="button" onClick={nextSlide} aria-label="Next utensil slide" title="Next">
+              <ChevronRight size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Restore slider at top"
+              title="Expand at Home"
+            >
+              <Maximize2 size={13} />
+            </button>
+            <button type="button" onClick={() => setMiniClosed(true)} aria-label="Minimize close" title="Close">
+              <X size={13} />
+            </button>
+          </div>
+        </aside>
+      )}
 
       {totalBagCount > 0 && (
         <button type="button" className="floating-bag" onClick={() => setCartOpen(true)} aria-label="Open Order Bag">
