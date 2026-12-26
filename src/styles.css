@@ -1245,6 +1245,92 @@ footer > p { font-family: 'Playfair Display', serif; font-size: 15px; color: #5f
 }
 .submit-order-btn { width: 100%; margin-top: 4px; }
 
+/* PAYMENT BOX IN ORDER BAG */
+.payment-box {
+  background: #fff;
+  border: 1px solid #dfd8c7;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.payment-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.payment-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid #d9d2c1;
+  background: #f7f4ec;
+  color: #36453c;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.payment-tabs button.active {
+  background: #173d32;
+  color: #fff;
+  border-color: #173d32;
+}
+.upi-qr-panel {
+  display: grid;
+  gap: 9px;
+  text-align: center;
+  background: #fbfaf6;
+  border: 1px dashed #c9a66b;
+  padding: 12px;
+}
+.upi-qr-img {
+  width: 190px;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 6px;
+  border: 1px solid #e2dccb;
+  display: block;
+}
+.upi-id-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #173d32;
+}
+.copy-upi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #d9d2c1;
+  background: #fff;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #173d32;
+}
+.upi-app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #5f259f;
+  color: #fff;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 4px;
+}
+.paid-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #173d32;
+  text-align: left;
+  cursor: pointer;
+}
+.paid-checkbox input { width: auto; margin: 0; }
+.cod-note { margin: 0; font-size: 11.5px; color: #5b635b; line-height: 1.5; }
+
 /* RESPONSIVE */
 @media (max-width: 1024px) {
   .nav { display: none; position: absolute; top: 78px; left: 0; right: 0; background: #fbfaf6; padding: 16px 6%; border-bottom: 1px solid #e6e2d8; border-radius: 0; flex-direction: column; align-items: stretch; gap: 4px; }

@@ -1,8 +1,32 @@
 import React, { useState } from 'react';
-import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle2, MessageCircle, Copy, Check } from 'lucide-react';
-import { SHOP_CONFIG, waLink } from '../data/catalog';
+import {
+  X,
+  Plus,
+  Minus,
+  Trash2,
+  ShoppingBag,
+  CheckCircle2,
+  MessageCircle,
+  Copy,
+  Check,
+  QrCode,
+  Banknote,
+  Smartphone,
+} from 'lucide-react';
+import { SHOP_CONFIG, orderWaLink } from '../data/catalog';
 
 const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+
+const getNextOrderId = () => {
+  try {
+    const last = Number(localStorage.getItem('sbb_last_order_seq') || '1000');
+    const next = last + 1;
+    localStorage.setItem('sbb_last_order_seq', String(next));
+    return `SBB-${next}`;
+  } catch {
+    return `SBB-${Date.now().toString().slice(-4)}`;
+  }
+};
 
 export default function CartDrawer({
   open,
@@ -20,6 +44,10 @@ export default function CartDrawer({
     address: '',
     notes: '',
   });
+  const [paymentMethod, setPaymentMethod] = useState('UPI'); // 'UPI' | 'COD'
+  const [claimedPaid, setClaimedPaid] = useState(true);
+  const [upiRef, setUpiRef] = useState('');
+  const [upiCopied, setUpiCopied] = useState(false);
   const [submittedOrder, setSubmittedOrder] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -33,38 +61,101 @@ export default function CartDrawer({
   const retailEquivalent = items.reduce((sum, item) => sum + item.retailPrice * item.qty, 0);
   const bulkSavings = Math.max(0, retailEquivalent - subtotal);
 
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(SHOP_CONFIG.upiId)}&pn=${encodeURIComponent(
+    SHOP_CONFIG.name
+  )}&am=${subtotal}&cu=INR&tn=${encodeURIComponent('Siya Bartan Bhandar Order')}`;
+
   const buildOrderMessage = (orderId) => {
-    const lines = items.map((item, idx) => {
+    const productLines = items.map((item) => {
       const unit = item.tier === 'bulk' ? item.bulkPrice : item.retailPrice;
-      const tierLabel = item.tier === 'bulk' ? `Bulk (${item.bulkMin || 'Wholesale'})` : 'Retail';
-      return `${idx + 1}. ${item.name} [${tierLabel}] x ${item.qty} = ${formatINR(unit * item.qty)}`;
+      const tierTag = item.tier === 'bulk' ? ' (Bulk)' : '';
+      return `- ${item.name}${tierTag} × ${item.qty} – ${formatINR(unit * item.qty)}`;
     });
+
+    const paymentStatus =
+      paymentMethod === 'UPI'
+        ? claimedPaid
+          ? upiRef.trim()
+            ? `Customer claims paid (UTR: ${upiRef.trim()})`
+            : 'Customer claims paid'
+          : 'Pending UPI payment'
+        : 'Cash on Delivery';
+
     return [
-      `*New Online Order — ${SHOP_CONFIG.name}*`,
-      `Order ID: ${orderId}`,
-      `Customer: ${customer.name}`,
-      `Phone: ${customer.phone}`,
-      `Fulfilment: ${customer.deliveryMode}`,
-      customer.address ? `Address/City: ${customer.address}` : null,
-      customer.notes ? `Notes: ${customer.notes}` : null,
+      SHOP_CONFIG.name,
+      'WhatsApp',
       '',
-      '*Items:*',
-      ...lines,
+      `New Order – ${orderId}`,
       '',
-      `*Estimated Total: ${formatINR(subtotal)}*`,
-      bulkSavings > 0 ? `(Bulk savings applied: ${formatINR(bulkSavings)})` : null,
+      `Customer: ${customer.name.trim()}`,
+      '',
+      `Phone: ${customer.phone.trim()}`,
+      '',
+      `Address: ${customer.address.trim() || customer.deliveryMode}`,
+      '',
+      'Products',
+      ...productLines,
+      `Total: ${formatINR(subtotal)}`,
+      '',
+      `Payment: ${paymentMethod === 'UPI' ? 'UPI' : 'COD (Cash on Delivery)'}`,
+      '',
+      `Payment status: ${paymentStatus}`,
+      customer.notes.trim() ? `\nNote: ${customer.notes.trim()}` : null,
+      '',
+      'Please confirm my order.',
     ]
-      .filter(Boolean)
+      .filter((line) => line !== null)
       .join('\n');
+  };
+
+  const sendEmailBackup = async (orderId, message) => {
+    const accessKey = import.meta.env.VITE_WEB3FORMS_KEY;
+    if (!accessKey) return;
+    try {
+      await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: accessKey,
+          from_name: SHOP_CONFIG.name,
+          name: customer.name.trim(),
+          subject: `New Order ${orderId} (${paymentMethod}) — ${formatINR(subtotal)}`,
+          message,
+        }),
+      });
+    } catch {
+      // Non-blocking backup
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!items.length || !customer.name.trim() || !customer.phone.trim()) return;
-    const orderId = `SBB-${Date.now().toString().slice(-6)}`;
+    const orderId = getNextOrderId();
     const message = buildOrderMessage(orderId);
-    setSubmittedOrder({ orderId, message, total: subtotal, count: items.reduce((s, i) => s + i.qty, 0) });
+    const whatsappUrl = orderWaLink(message);
+
+    sendEmailBackup(orderId, message);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+    setSubmittedOrder({
+      orderId,
+      message,
+      whatsappUrl,
+      total: subtotal,
+      count: items.reduce((s, i) => s + i.qty, 0),
+    });
     onClear();
+  };
+
+  const handleCopyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(SHOP_CONFIG.upiId);
+      setUpiCopied(true);
+      setTimeout(() => setUpiCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
   };
 
   const handleCopy = async () => {
@@ -103,18 +194,13 @@ export default function CartDrawer({
             </div>
             <h4>Thank you, {customer.name}!</h4>
             <p>
-              Your order <b>{submittedOrder.orderId}</b> ({submittedOrder.count} items ·{' '}
-              <b>{formatINR(submittedOrder.total)}</b>) is ready. Send it on WhatsApp for instant confirmation, stock check & dispatch timing.
+              Order <b>{submittedOrder.orderId}</b> ({submittedOrder.count} items ·{' '}
+              <b>{formatINR(submittedOrder.total)}</b>) is ready. Tap below if WhatsApp did not open automatically.
             </p>
             <pre className="order-summary-box">{submittedOrder.message}</pre>
             <div className="success-actions">
-              <a
-                className="btn btn-dark"
-                href={waLink(submittedOrder.message)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle size={17} /> Send Order on WhatsApp
+              <a className="btn btn-dark" href={submittedOrder.whatsappUrl} target="_blank" rel="noreferrer">
+                <MessageCircle size={17} /> Send Order on WhatsApp (9179064410)
               </a>
               <button type="button" className="btn btn-outline" onClick={handleCopy}>
                 {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -128,7 +214,7 @@ export default function CartDrawer({
             <h4>Your order bag is empty</h4>
             <p>Add utensil samples, marriage sets, pooja kits, or gift hampers to place an online retail or bulk order.</p>
             <button type="button" className="btn btn-dark" onClick={handleClose}>
-              Browse Utensils & Offers
+              Browse Utensils &amp; Offers
             </button>
           </div>
         ) : (
@@ -204,7 +290,7 @@ export default function CartDrawer({
             </div>
 
             <form className="checkout-form" onSubmit={handleSubmit}>
-              <h5>Customer & Delivery Details</h5>
+              <h5>Customer &amp; Delivery Details</h5>
               <input
                 type="text"
                 required
@@ -224,16 +310,77 @@ export default function CartDrawer({
                 onChange={(e) => setCustomer({ ...customer, deliveryMode: e.target.value })}
                 aria-label="Order fulfilment mode"
               >
-                <option value="Home Delivery">Home Delivery (Local & Courier)</option>
+                <option value="Home Delivery">Home Delivery (Local &amp; Courier)</option>
                 <option value="Store Pickup">Store Pickup (Ready in 2 hrs)</option>
                 <option value="Bulk Transport Dispatch">Bulk Transport / Mandi Dispatch</option>
               </select>
               <input
                 type="text"
-                placeholder="Delivery Address / City & Pincode"
+                required
+                placeholder="Full Address / City & Pincode *"
                 value={customer.address}
                 onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
               />
+
+              {/* PAYMENT SELECTION: UPI QR OR COD */}
+              <div className="payment-box">
+                <h5>Payment Method</h5>
+                <div className="payment-tabs">
+                  <button
+                    type="button"
+                    className={paymentMethod === 'UPI' ? 'active' : ''}
+                    onClick={() => setPaymentMethod('UPI')}
+                  >
+                    <QrCode size={15} /> UPI / Scan QR
+                  </button>
+                  <button
+                    type="button"
+                    className={paymentMethod === 'COD' ? 'active' : ''}
+                    onClick={() => setPaymentMethod('COD')}
+                  >
+                    <Banknote size={15} /> COD Available
+                  </button>
+                </div>
+
+                {paymentMethod === 'UPI' ? (
+                  <div className="upi-qr-panel">
+                    <img
+                      src={SHOP_CONFIG.upiQrImage}
+                      alt="Siya Bartan Bhandar PhonePe QR Code"
+                      className="upi-qr-img"
+                    />
+                    <div className="upi-id-row">
+                      <span>UPI: <b>{SHOP_CONFIG.upiId}</b></span>
+                      <button type="button" onClick={handleCopyUpi} className="copy-upi-btn">
+                        {upiCopied ? <Check size={13} /> : <Copy size={13} />}
+                        {upiCopied ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <a className="upi-app-btn" href={upiDeepLink}>
+                      <Smartphone size={14} /> Pay {formatINR(subtotal)} via UPI App
+                    </a>
+                    <label className="paid-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={claimedPaid}
+                        onChange={(e) => setClaimedPaid(e.target.checked)}
+                      />
+                      <span>I have paid {formatINR(subtotal)} via UPI / QR</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="UPI Ref / UTR No. (optional)"
+                      value={upiRef}
+                      onChange={(e) => setUpiRef(e.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <p className="cod-note">
+                    Cash on Delivery selected. Pay {formatINR(subtotal)} in cash or UPI upon delivery/pickup.
+                  </p>
+                )}
+              </div>
+
               <textarea
                 rows={2}
                 placeholder="Gift wrap, engraving, marriage date, or size notes (optional)"
@@ -241,7 +388,7 @@ export default function CartDrawer({
                 onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
               />
               <button type="submit" className="btn btn-dark submit-order-btn">
-                Place Online Order · {formatINR(subtotal)}
+                <MessageCircle size={16} /> Place Order on WhatsApp · {formatINR(subtotal)}
               </button>
             </form>
           </div>

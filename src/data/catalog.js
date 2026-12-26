@@ -2,6 +2,9 @@ export const SHOP_CONFIG = {
   name: 'Siya Bartan Bhandar',
   tagline: 'STEEL · ALUMINIUM · BRASS · COPPER',
   whatsappNumber: '919755766739',
+  orderWhatsappNumber: '919179064410',
+  upiId: 'Q258339318@ybl',
+  upiQrImage: '/images/upi-qr.jpg',
   email: 'shubhamgoysl1995@gmail.com',
   contacts: [
     { name: 'Manoj Goyal', phone: '9893137067', tel: '+919893137067' },
@@ -9,7 +12,7 @@ export const SHOP_CONFIG = {
   ],
   designedBy: 'Anurag',
   designedContact: '9179064410',
-  address: 'Main Market Road (Update full shop address)',
+  address: 'Siya Bartan Bhandar, Sadar Bazaar,Morena,M.P(476001)',
 };
 
 export const HERO_SLIDES = [
@@ -89,10 +92,12 @@ export const SHOWCASE_GALLERY = [
   { label: 'Marriage & Gift Sets', image: '/images/marriage-set.jpg', metal: 'Marriage' },
 ];
 
-export const waLink = (message) => {
-  const num = SHOP_CONFIG.whatsappNumber.replace(/\D/g, '');
+export const waLink = (message, targetNumber = SHOP_CONFIG.whatsappNumber) => {
+  const num = (targetNumber || '').replace(/\D/g, '');
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 };
+
+export const orderWaLink = (message) => waLink(message, SHOP_CONFIG.orderWhatsappNumber);
 
 export const METALS = [
   {
