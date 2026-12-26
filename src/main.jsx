@@ -66,7 +66,9 @@ function App() {
   const [copiedKey, setCopiedKey] = useState('');
   const [queryForm, setQueryForm] = useState({
     name: '',
+    phone: '',
     email: '',
+    address: '',
     subject: '',
     message: '',
   });
@@ -183,30 +185,32 @@ function App() {
   const buildMailtoHref = () => {
     const sub = encodeURIComponent(queryForm.subject || 'Utensil Enquiry — Siya Bartan Bhandar');
     const body = encodeURIComponent(
-      `Name: ${queryForm.name}\nEmail / Phone: ${queryForm.email}\n\nQuery:\n${queryForm.message}`
+      `Name: ${queryForm.name}\nPhone: ${queryForm.phone}\nEmail: ${queryForm.email || 'N/A'}\nAddress: ${queryForm.address}\n\nQuery:\n${queryForm.message}`
     );
     return `mailto:${SHOP_CONFIG.email}?subject=${sub}&body=${body}`;
   };
 
   const handleQuerySubmit = async (e) => {
     e.preventDefault();
-    const contactVal = queryForm.email.trim();
-    if (!queryForm.name.trim() || !contactVal || !queryForm.message.trim()) return;
+    if (!queryForm.name.trim() || !queryForm.phone.trim() || !queryForm.address.trim() || !queryForm.message.trim()) return;
     const accessKey = import.meta.env.VITE_WEB3FORMS_KEY;
     if (!accessKey) {
       setQueryState({ status: 'fallback', note: 'Use the Email App or WhatsApp button below to send directly.' });
       return;
     }
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactVal);
+    const emailVal = queryForm.email.trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
     setQueryState({ status: 'sending', note: '' });
     try {
       const payload = {
         access_key: accessKey,
         from_name: SHOP_CONFIG.name,
         name: queryForm.name.trim(),
+        phone: queryForm.phone.trim(),
+        address: queryForm.address.trim(),
         subject: queryForm.subject.trim() || `New Website Query from ${queryForm.name.trim()}`,
-        message: `Contact: ${contactVal}\n\n${queryForm.message.trim()}`,
-        ...(isEmail ? { email: contactVal } : { phone: contactVal }),
+        message: `Phone: ${queryForm.phone.trim()}\nAddress: ${queryForm.address.trim()}\nEmail: ${emailVal || 'N/A'}\n\n${queryForm.message.trim()}`,
+        ...(isEmail ? { email: emailVal } : {}),
       };
       const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
@@ -1014,7 +1018,7 @@ function App() {
                       type="button"
                       className="reset-query-btn"
                       onClick={() => {
-                        setQueryForm({ name: '', email: '', subject: '', message: '' });
+                        setQueryForm({ name: '', phone: '', email: '', address: '', subject: '', message: '' });
                         setQueryState({ status: 'idle', note: '' });
                       }}
                     >
@@ -1026,7 +1030,7 @@ function App() {
                 <form className="direct-query-form" onSubmit={handleQuerySubmit}>
                   <div className="form-row-2">
                     <label>
-                      <span>Your Name</span>
+                      <span>Your Name *</span>
                       <input
                         type="text"
                         required
@@ -1036,11 +1040,34 @@ function App() {
                       />
                     </label>
                     <label>
-                      <span>Your Email or Phone</span>
+                      <span>Phone Number *</span>
+                      <input
+                        type="tel"
+                        required
+                        minLength={10}
+                        placeholder="98XXXXXXXX"
+                        value={queryForm.phone}
+                        onChange={(e) => setQueryForm({ ...queryForm, phone: e.target.value })}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="form-row-2">
+                    <label>
+                      <span>Full Address / City *</span>
                       <input
                         type="text"
                         required
-                        placeholder="name@example.com / 98XXXXXXXX"
+                        placeholder="Gwalior / Morena, MP"
+                        value={queryForm.address}
+                        onChange={(e) => setQueryForm({ ...queryForm, address: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <span>Email (Optional)</span>
+                      <input
+                        type="email"
+                        placeholder="name@example.com"
                         value={queryForm.email}
                         onChange={(e) => setQueryForm({ ...queryForm, email: e.target.value })}
                       />

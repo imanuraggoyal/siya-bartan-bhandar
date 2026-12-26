@@ -40,6 +40,7 @@ export default function CartDrawer({
   const [customer, setCustomer] = useState({
     name: '',
     phone: '',
+    deliveryPhone: '',
     deliveryMode: 'Home Delivery',
     address: '',
     notes: '',
@@ -91,7 +92,9 @@ export default function CartDrawer({
       '',
       `Phone: ${customer.phone.trim()}`,
       '',
-      `Address: ${customer.address.trim() || customer.deliveryMode}`,
+      `Delivery Phone: ${customer.deliveryPhone.trim()}`,
+      '',
+      `Address (${customer.deliveryMode}): ${customer.address.trim()}`,
       '',
       'Products',
       ...productLines,
@@ -130,7 +133,15 @@ export default function CartDrawer({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!items.length || !customer.name.trim() || !customer.phone.trim()) return;
+    if (
+      !items.length ||
+      !customer.name.trim() ||
+      !customer.phone.trim() ||
+      !customer.deliveryPhone.trim() ||
+      !customer.address.trim()
+    ) {
+      return;
+    }
     const orderId = getNextOrderId();
     const message = buildOrderMessage(orderId);
     const whatsappUrl = orderWaLink(message);
@@ -301,11 +312,21 @@ export default function CartDrawer({
               <input
                 type="tel"
                 required
+                minLength={10}
                 placeholder="Phone / WhatsApp Number *"
                 value={customer.phone}
                 onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
               />
+              <input
+                type="tel"
+                required
+                minLength={10}
+                placeholder="Delivery Contact Phone Number *"
+                value={customer.deliveryPhone}
+                onChange={(e) => setCustomer({ ...customer, deliveryPhone: e.target.value })}
+              />
               <select
+                required
                 value={customer.deliveryMode}
                 onChange={(e) => setCustomer({ ...customer, deliveryMode: e.target.value })}
                 aria-label="Order fulfilment mode"
