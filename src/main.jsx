@@ -39,6 +39,8 @@ import {
 } from './data/catalog';
 import SmartImage from './components/SmartImage';
 import CartDrawer from './components/CartDrawer';
+import PolicyModal from './components/PolicyModal';
+import StockManagerModal from './components/StockManagerModal';
 import {
   cleanPhoneDigits,
   validateAddress,
@@ -56,9 +58,27 @@ function App() {
   const [activeTab, setActiveTab] = useState('All');
   const [priceMode, setPriceMode] = useState('retail'); // 'retail' | 'bulk'
   const [query, setQuery] = useState('');
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sbb_cart_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [cartOpen, setCartOpen] = useState(false);
   const [justAddedId, setJustAddedId] = useState(null);
+  const [selectedVariants, setSelectedVariants] = useState({});
+  const [stockOverrides, setStockOverrides] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sbb_stock_overrides');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [policyTab, setPolicyTab] = useState('');
+  const [stockModalOpen, setStockModalOpen] = useState(false);
 
   // Interactive Hero Slider & Scroll-Minimize state
   const [slideIdx, setSlideIdx] = useState(0);
@@ -103,14 +123,57 @@ function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('sbb_cart_v1', JSON.stringify(cart));
+    } catch {
+      // ignore storage error
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    fetch('/api/stock')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.mode === 'kv' && data.overrides) {
+          setStockOverrides(data.overrides);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveStockOverrides = async (nextOverrides, pin) => {
+    setStockOverrides(nextOverrides);
+    try {
+      localStorage.setItem('sbb_stock_overrides', JSON.stringify(nextOverrides));
+    } catch {
+      // ignore
+    }
+    try {
+      const r = await fetch('/api/stock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin, overrides: nextOverrides }),
+      });
+      const data = await r.json();
+      if (data?.mode === 'kv' && data.saved) return 'kv';
+    } catch {
+      // local mode
+    }
+    return 'local';
+  };
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return PRODUCTS.filter((p) => {
+      const ov = stockOverrides[p.id] || {};
+      const isEnabled = ov.enabled ?? p.enabled;
+      if (!isEnabled) return false;
       const tabMatch = activeTab === 'All' || p.category === activeTab;
       const queryMatch = !q || `${p.name} ${p.category} ${p.spec} ${p.tag}`.toLowerCase().includes(q);
       return tabMatch && queryMatch;
     });
-  }, [activeTab, query]);
+  }, [activeTab, query, stockOverrides]);
 
   useEffect(() => {
     const els = document.querySelectorAll('.reveal');
@@ -151,6 +214,7 @@ function App() {
           retailPrice: retail,
           bulkPrice: item.bulkPrice ?? Math.round(retail * 0.85),
           bulkMin: item.bulkMin || 'Bulk pack',
+          weightKg: item.weightKg || 1.2,
           tier: preferredTier === 'bulk' && item.bulkPrice ? 'bulk' : 'retail',
           qty: 1,
         },
@@ -686,13 +750,30 @@ function App() {
 
           <div className="product-grid">
             {filteredProducts.map((p) => {
-              const displayPrice = priceMode === 'bulk' ? p.bulkPrice : p.retailPrice;
-              const isAdded = justAddedId === p.id;
+              const ov = stockOverrides[p.id] || {};
+              const inStock = ov.inStock ?? p.inStock;
+              const vIdx = selectedVariants[p.id] || 0;
+              const activeVariant = p.variants?.[vIdx];
+              const activeRetail = activeVariant?.retailPrice ?? p.retailPrice;
+              const activeBulk = activeVariant?.bulkPrice ?? p.bulkPrice;
+              const activeWeight = activeVariant?.weightKg ?? p.weightKg ?? 1.2;
+              const displayPrice = priceMode === 'bulk' ? activeBulk : activeRetail;
+              const orderItem = activeVariant
+                ? {
+                    ...p,
+                    id: `${p.id}-${activeVariant.label}`,
+                    name: `${p.name} (${activeVariant.label})`,
+                    retailPrice: activeRetail,
+                    bulkPrice: activeBulk,
+                    weightKg: activeWeight,
+                  }
+                : p;
+              const isAdded = justAddedId === orderItem.id;
               const isCardHovered = hoveredCardId === p.id;
               const shownImage = isCardHovered && hoveredPreviewImg ? hoveredPreviewImg : p.image;
               return (
                 <article
-                  className={`product-card ${isCardHovered ? 'is-expanded-card' : ''}`}
+                  className={`product-card ${isCardHovered ? 'is-expanded-card' : ''} ${!inStock ? 'is-oos' : ''}`}
                   key={p.id}
                   onMouseEnter={() => {
                     setHoveredCardId(p.id);
@@ -705,8 +786,10 @@ function App() {
                 >
                   <div className="product-image">
                     <SmartImage src={shownImage} alt={p.name} category={p.category} />
-                    <span className="prod-tag">{p.tag}</span>
-                    <span className="prod-cat">{p.category}</span>
+                    <span className="prod-tag">{inStock ? p.tag : 'OUT OF STOCK'}</span>
+                    <span className={`prod-cat ${!inStock ? 'oos-badge' : ''}`}>
+                      {inStock ? `${p.category} · ${activeWeight}kg` : 'Out of Stock'}
+                    </span>
                     <div className={`card-gallery-drawer ${isCardHovered ? 'open' : ''}`}>
                       {SHOWCASE_GALLERY.map((g) => (
                         <button
@@ -724,28 +807,43 @@ function App() {
                   <div className="product-body">
                     <h3>{p.name}</h3>
                     <p className="prod-spec">{p.spec}</p>
+                    {p.variants && (
+                      <div className="variant-pills" role="group" aria-label={`Size options for ${p.name}`}>
+                        {p.variants.map((v, idx) => (
+                          <button
+                            key={v.label}
+                            type="button"
+                            className={`variant-pill ${idx === vIdx ? 'active' : ''}`}
+                            onClick={() => setSelectedVariants((prev) => ({ ...prev, [p.id]: idx }))}
+                          >
+                            {v.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="prod-price-row">
                       <div>
                         <strong>{formatINR(displayPrice)}</strong>
                         <small>
-                          {priceMode === 'bulk' ? `Bulk (${p.bulkMin})` : `Bulk: ${formatINR(p.bulkPrice)} (${p.bulkMin})`}
+                          {priceMode === 'bulk' ? `Bulk (${p.bulkMin})` : `Bulk: ${formatINR(activeBulk)} (${p.bulkMin})`}
                         </small>
                       </div>
                       <div className="prod-btns">
                         <button
                           type="button"
+                          disabled={!inStock}
                           className={`add-pill ${isAdded ? 'added' : ''}`}
-                          onClick={() => addToCart(p, priceMode)}
+                          onClick={() => addToCart(orderItem, priceMode)}
                         >
                           {isAdded ? <Check size={14} /> : <ShoppingBag size={14} />}
-                          {isAdded ? 'Added' : 'Order'}
+                          {!inStock ? 'Unavailable' : isAdded ? 'Added' : 'Order'}
                         </button>
                         <a
                           className="round-arrow"
-                          href={waLink(`Hello, I am interested in ${p.name} (${priceMode} rate). Please share availability.`)}
+                          href={waLink(`Hello, I am interested in ${orderItem.name} (${priceMode} rate). Please share availability.`)}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label={`WhatsApp enquiry for ${p.name}`}
+                          aria-label={`WhatsApp enquiry for ${orderItem.name}`}
                         >
                           <ArrowUpRight size={16} />
                         </a>
@@ -1163,6 +1261,16 @@ function App() {
           </span>
         </a>
         <p>Steel, Aluminium, Brass &amp; Copper essentials for everyday kitchens, sacred poojas &amp; grand celebrations.</p>
+        <div className="footer-policy-links">
+          <button type="button" onClick={() => setPolicyTab('returnRefund')}>Return &amp; Refund Policy</button>
+          <button type="button" onClick={() => setPolicyTab('shipping')}>Shipping &amp; DTDC Charges</button>
+          <button type="button" onClick={() => setPolicyTab('privacy')}>Privacy Policy</button>
+          <button type="button" onClick={() => setPolicyTab('terms')}>Terms &amp; Conditions</button>
+          <a href={SHOP_CONFIG.mapsUrl} target="_blank" rel="noreferrer">Store Directions (Morena)</a>
+          <button type="button" className="owner-stock-link" onClick={() => setStockModalOpen(true)}>
+            Owner Stock Panel
+          </button>
+        </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Siya Bartan Bhandar. All Copyrights Reserved.</span>
           <span>
@@ -1235,6 +1343,20 @@ function App() {
         onToggleTier={toggleTier}
         onRemove={(id) => setCart((prev) => prev.filter((item) => item.id !== id))}
         onClear={() => setCart([])}
+        onOpenPolicy={(key) => setPolicyTab(key)}
+      />
+
+      <PolicyModal
+        activeKey={policyTab}
+        onSelectTab={(key) => setPolicyTab(key)}
+        onClose={() => setPolicyTab('')}
+      />
+
+      <StockManagerModal
+        open={stockModalOpen}
+        onClose={() => setStockModalOpen(false)}
+        overrides={stockOverrides}
+        onSaveOverrides={saveStockOverrides}
       />
     </>
   );

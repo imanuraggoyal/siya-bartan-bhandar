@@ -13,7 +13,7 @@ import {
   Banknote,
   Smartphone,
 } from 'lucide-react';
-import { SHOP_CONFIG, orderWaLink } from '../data/catalog';
+import { SHOP_CONFIG, calculateCourierCharge, orderWaLink } from '../data/catalog';
 import { cleanPhoneDigits, validateAddress, validateName, validatePhone10 } from '../utils/validation';
 
 const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
@@ -37,6 +37,7 @@ export default function CartDrawer({
   onToggleTier,
   onRemove,
   onClear,
+  onOpenPolicy,
 }) {
   const [customer, setCustomer] = useState({
     name: '',
@@ -61,12 +62,16 @@ export default function CartDrawer({
     return sum + unit * item.qty;
   }, 0);
 
+  const totalWeightKg = items.reduce((sum, item) => sum + (item.weightKg || 1.2) * item.qty, 0);
+  const courier = calculateCourierCharge(totalWeightKg, customer.deliveryMode, subtotal);
+  const grandTotal = subtotal + courier.charge;
+
   const retailEquivalent = items.reduce((sum, item) => sum + item.retailPrice * item.qty, 0);
   const bulkSavings = Math.max(0, retailEquivalent - subtotal);
 
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(SHOP_CONFIG.upiId)}&pn=${encodeURIComponent(
     SHOP_CONFIG.name
-  )}&am=${subtotal}&cu=INR&tn=${encodeURIComponent('Siya Bartan Bhandar Order')}`;
+  )}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent('Siya Bartan Bhandar Order')}`;
 
   const buildOrderMessage = (orderId) => {
     const productLines = items.map((item) => {
@@ -100,7 +105,10 @@ export default function CartDrawer({
       '',
       'Products',
       ...productLines,
-      `Total: ${formatINR(subtotal)}`,
+      `Subtotal: ${formatINR(subtotal)}`,
+      `Est. Weight: ${totalWeightKg.toFixed(1)} kg`,
+      `Courier (${courier.label}): ${courier.charge === 0 ? 'FREE' : formatINR(courier.charge)}`,
+      `Total: ${formatINR(grandTotal)}`,
       '',
       `Payment: ${paymentMethod === 'UPI' ? 'UPI' : 'COD (Cash on Delivery)'}`,
       '',
@@ -124,7 +132,7 @@ export default function CartDrawer({
           access_key: accessKey,
           from_name: SHOP_CONFIG.name,
           name: customer.name.trim(),
-          subject: `New Order ${orderId} (${paymentMethod}) — ${formatINR(subtotal)}`,
+          subject: `New Order ${orderId} (${paymentMethod}) — ${formatINR(grandTotal)}`,
           message,
         }),
       });
@@ -159,7 +167,7 @@ export default function CartDrawer({
       orderId,
       message,
       whatsappUrl,
-      total: subtotal,
+      total: grandTotal,
       count: items.reduce((s, i) => s + i.qty, 0),
     });
     onClear();
@@ -295,8 +303,16 @@ export default function CartDrawer({
 
             <div className="cart-totals">
               <div>
-                <span>Estimated Order Total</span>
+                <span>Items Subtotal ({totalWeightKg.toFixed(1)} kg est.)</span>
                 <strong>{formatINR(subtotal)}</strong>
+              </div>
+              <div>
+                <span>{courier.label}</span>
+                <strong>{courier.charge === 0 ? 'FREE' : formatINR(courier.charge)}</strong>
+              </div>
+              <div className="grand-total-row">
+                <span>Grand Total (incl. Courier)</span>
+                <strong>{formatINR(grandTotal)}</strong>
               </div>
               {bulkSavings > 0 && (
                 <div className="savings-row">
@@ -353,9 +369,10 @@ export default function CartDrawer({
                 onChange={(e) => setCustomer({ ...customer, deliveryMode: e.target.value })}
                 aria-label="Order fulfilment mode"
               >
-                <option value="Home Delivery">Home Delivery (Local &amp; Courier)</option>
-                <option value="Store Pickup">Store Pickup (Ready in 2 hrs)</option>
-                <option value="Bulk Transport Dispatch">Bulk Transport / Mandi Dispatch</option>
+                <option value="Home Delivery">Outstation Courier (DTDC / Surface)</option>
+                <option value="Local Morena Delivery">Local Morena Delivery (₹50 / Free ₹2,500+)</option>
+                <option value="Store Pickup">Store Pickup — Sadar Bazaar, Morena (Free)</option>
+                <option value="Bulk Transport Dispatch">Bulk Transport / Bilty (~₹28/kg)</option>
               </select>
               <input
                 type="text"
@@ -404,7 +421,7 @@ export default function CartDrawer({
                       </button>
                     </div>
                     <a className="upi-app-btn" href={upiDeepLink}>
-                      <Smartphone size={14} /> Pay {formatINR(subtotal)} via UPI App
+                      <Smartphone size={14} /> Pay {formatINR(grandTotal)} via UPI App
                     </a>
                     <label className="paid-checkbox">
                       <input
@@ -412,7 +429,7 @@ export default function CartDrawer({
                         checked={claimedPaid}
                         onChange={(e) => setClaimedPaid(e.target.checked)}
                       />
-                      <span>I have paid {formatINR(subtotal)} via UPI / QR</span>
+                      <span>I have paid {formatINR(grandTotal)} via UPI / QR</span>
                     </label>
                     <input
                       type="text"
@@ -423,7 +440,7 @@ export default function CartDrawer({
                   </div>
                 ) : (
                   <p className="cod-note">
-                    Cash on Delivery selected. Pay {formatINR(subtotal)} in cash or UPI upon delivery/pickup.
+                    Cash on Delivery selected. Pay {formatINR(grandTotal)} in cash or UPI upon delivery/pickup.
                   </p>
                 )}
               </div>
@@ -435,8 +452,19 @@ export default function CartDrawer({
                 onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
               />
               {formError && <p className="form-error-msg">{formError}</p>}
+              <p className="policy-inline-note">
+                By placing this order you agree to our{' '}
+                <button type="button" onClick={() => onOpenPolicy && onOpenPolicy('shipping')}>
+                  Shipping/DTDC
+                </button>{' '}
+                &amp;{' '}
+                <button type="button" onClick={() => onOpenPolicy && onOpenPolicy('returnRefund')}>
+                  Return/Refund Policy
+                </button>
+                .
+              </p>
               <button type="submit" className="btn btn-dark submit-order-btn">
-                <MessageCircle size={16} /> Place Order on WhatsApp · {formatINR(subtotal)}
+                <MessageCircle size={16} /> Place Order on WhatsApp · {formatINR(grandTotal)}
               </button>
             </form>
           </div>

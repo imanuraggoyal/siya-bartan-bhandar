@@ -12,7 +12,71 @@ export const SHOP_CONFIG = {
   ],
   designedBy: 'Anurag',
   designedContact: '9179064410',
-  address: 'Siya Bartan Bhandar, Sadar Bazaar,Morena,M.P(476001)',
+  address: 'Siya Bartan Bhandar, Sadar Bazaar, Morena, M.P (476001)',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sadar+Bazaar+Morena+Madhya+Pradesh+476001',
+};
+
+// Standard DTDC / Surface Courier market comparison slabs (in INR by total parcel weight)
+export const COURIER_SLABS = [
+  { maxKg: 1, label: 'Up to 1 kg', charge: 90, note: 'DTDC / Surface Std' },
+  { maxKg: 3, label: '1 – 3 kg', charge: 160, note: 'DTDC / Surface Std' },
+  { maxKg: 5, label: '3 – 5 kg', charge: 240, note: 'DTDC / Surface Std' },
+  { maxKg: 10, label: '5 – 10 kg', charge: 420, note: 'Heavy Parcel Slab' },
+];
+
+export const calculateCourierCharge = (totalKg, deliveryMode, subtotal) => {
+  if (deliveryMode === 'Store Pickup') return { charge: 0, label: 'Free Store Pickup (Sadar Bazaar, Morena)' };
+  if (deliveryMode === 'Local Morena Delivery') {
+    if (subtotal >= 2500) return { charge: 0, label: 'Free Local Delivery (Orders ₹2,500+)' };
+    return { charge: 50, label: 'Local Morena Delivery (Flat ₹50)' };
+  }
+  if (deliveryMode === 'Bulk Transport Dispatch') {
+    const est = Math.max(350, Math.round(totalKg * 28));
+    return { charge: est, label: `Transport / Bilty Est. (~₹28/kg · ${totalKg.toFixed(1)} kg)` };
+  }
+  const slab = COURIER_SLABS.find((s) => totalKg <= s.maxKg);
+  if (slab) return { charge: slab.charge, label: `DTDC / Courier (${slab.label})` };
+  const extraCharge = Math.round(420 + (totalKg - 10) * 40);
+  return { charge: extraCharge, label: `Heavy Courier (${totalKg.toFixed(1)} kg @ ₹40/extra kg)` };
+};
+
+export const POLICIES = {
+  returnRefund: {
+    title: 'Return, Replacement & Refund Policy',
+    points: [
+      'Return / Exchange Address: Siya Bartan Bhandar, Sadar Bazaar, Morena, M.P (476001).',
+      'Return Shipping / Transfer Charges: The customer is responsible for arranging and paying the return courier/transfer charges to send the item back to our Morena shop address.',
+      'Refund Eligibility: Once the returned utensil reaches our shop and is inspected in unused, original condition, the product amount will be refunded to your UPI/bank account within 3–5 business days (original courier charges are non-refundable unless a wrong item was shipped).',
+      'Transit Damage / Dent Claims: Please record a clear unboxing video within 24 hours of delivery and share it on WhatsApp (9755766739) for quick replacement support.',
+    ],
+  },
+  shipping: {
+    title: 'Shipping & DTDC / Courier Charges Policy',
+    points: [
+      'Store Pickup: Free pickup from Siya Bartan Bhandar, Sadar Bazaar, Morena (M.P 476001).',
+      'Local Morena Delivery: Flat ₹50 (Free on orders ₹2,500 and above).',
+      'Outstation Courier (DTDC / Surface Market Rates): Up to 1 kg = ₹90 | 1–3 kg = ₹160 | 3–5 kg = ₹240 | 5–10 kg = ₹420 | Above 10 kg = ₹420 + ₹40/extra kg.',
+      'Heavy Marriage Sets & Bulk Orders: Dispatched via Transport / Bilty (~₹28/kg estimate; exact freight confirmed on WhatsApp before dispatch).',
+      'Dispatch Time: Retail orders dispatch within 1–2 business days; custom marriage/bulk orders take 2–4 business days.',
+    ],
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    points: [
+      'We collect your Name, Phone Number, Delivery Phone, Address, and optional Email solely to process your utensil orders, arrange courier/transport delivery, and respond to your enquiries.',
+      'Your contact details are never sold or shared with third-party marketers; they are only shared with our delivery/courier partners (such as DTDC or local transport) to complete your shipment.',
+      'To update or remove your enquiry/order details, email shubhamgoysl1995@gmail.com or call 9755766739.',
+    ],
+  },
+  terms: {
+    title: 'Terms & Conditions',
+    points: [
+      'All prices on the website are indicative retail and bulk slab rates. Weight and gauge tolerances (±3–5%) are standard for handcrafted brass, copper, and heavy-gauge utensils.',
+      'UPI QR orders are confirmed only after manual verification of payment receipt on PhonePe / bank account.',
+      'Bulk/wholesale and custom-engraved gifting orders cannot be cancelled once packing or engraving has started.',
+      'All disputes are subject to Morena, Madhya Pradesh jurisdiction.',
+    ],
+  },
 };
 
 export const HERO_SLIDES = [
@@ -194,77 +258,131 @@ export const PRODUCTS = [
     id: 'steel-triply-kadhai',
     name: 'Tri-Ply Stainless Steel Kadhai with Lid',
     category: 'Steel',
-    tag: 'HEAVY BOTTOM · 2.5L',
+    tag: 'HEAVY BOTTOM',
     spec: 'Food-grade 304 steel · Induction & gas',
+    inStock: true,
+    enabled: true,
     retailPrice: 1450,
     bulkPrice: 1180,
     bulkMin: '6+ pcs',
+    weightKg: 1.5,
+    variants: [
+      { label: '2L', retailPrice: 1250, bulkPrice: 1020, weightKg: 1.2 },
+      { label: '2.5L', retailPrice: 1450, bulkPrice: 1180, weightKg: 1.5 },
+      { label: '4L', retailPrice: 1890, bulkPrice: 1540, weightKg: 2.1 },
+    ],
     image: '/images/steel-utensils.jpg',
   },
   {
     id: 'steel-dinner-set',
-    name: 'Royal 32-Piece Laser-Etched Dinner Set',
+    name: 'Royal Laser-Etched Steel Dinner Set',
     category: 'Steel',
     tag: 'GIFT & HOME FAVOURITE',
-    spec: '6 full plates, 6 quarter, 12 katori, spoons & tray',
+    spec: 'Heavy-gauge mirror finish plates, katoris & spoons',
+    inStock: true,
+    enabled: true,
     retailPrice: 2890,
     bulkPrice: 2350,
     bulkMin: '5+ sets',
+    weightKg: 3.8,
+    variants: [
+      { label: '18-Pc', retailPrice: 1790, bulkPrice: 1450, weightKg: 2.4 },
+      { label: '32-Pc', retailPrice: 2890, bulkPrice: 2350, weightKg: 3.8 },
+      { label: '51-Pc', retailPrice: 4490, bulkPrice: 3650, weightKg: 6.2 },
+    ],
     image: '/images/steel-dinner-set.jpg',
   },
   {
     id: 'alu-biryani-degchi',
-    name: 'Heavy-Gauge Aluminium Biryani Degchi Set',
+    name: 'Heavy-Gauge Aluminium Biryani Degchi',
     category: 'Aluminium',
     tag: 'CATERING & HOME',
-    spec: 'Thick-wall pure virgin aluminium · 5L to 25L',
+    spec: 'Thick-wall pure virgin aluminium with lid',
+    inStock: true,
+    enabled: true,
     retailPrice: 1650,
     bulkPrice: 1320,
-    bulkMin: '5+ sets',
+    bulkMin: '5+ pcs',
+    weightKg: 2.4,
+    variants: [
+      { label: '5L', retailPrice: 1150, bulkPrice: 920, weightKg: 1.6 },
+      { label: '10L', retailPrice: 1650, bulkPrice: 1320, weightKg: 2.4 },
+      { label: '20L', retailPrice: 2790, bulkPrice: 2250, weightKg: 4.5 },
+    ],
     image: '/images/aluminium-degchi.jpg',
   },
   {
     id: 'alu-cooker-idli',
-    name: 'Aluminium Multi-Kadhai & Patila Stack (5-Pc)',
+    name: 'Aluminium Multi-Kadhai & Patila Stack',
     category: 'Aluminium',
     tag: 'EVERYDAY UTILITY',
     spec: 'Heavy virgin aluminium with riveted handles',
+    inStock: true,
+    enabled: true,
     retailPrice: 1190,
     bulkPrice: 940,
     bulkMin: '6+ pcs',
+    weightKg: 1.8,
+    variants: [
+      { label: '3-Pc Set', retailPrice: 1190, bulkPrice: 940, weightKg: 1.8 },
+      { label: '5-Pc Set', retailPrice: 1850, bulkPrice: 1490, weightKg: 3.1 },
+    ],
     image: '/images/aluminium-degchi.jpg',
   },
   {
     id: 'brass-paraat-thali',
-    name: 'Artisan Heavy Brass (Pital) Paraat & Kalash Set',
+    name: 'Artisan Heavy Brass (Pital) Paraat',
     category: 'Brass',
-    tag: 'PURE PITAL · 14 INCH',
+    tag: 'PURE PITAL',
     spec: 'Hand-finished traditional brass · Heirloom quality',
+    inStock: true,
+    enabled: true,
     retailPrice: 1850,
     bulkPrice: 1520,
     bulkMin: '4+ pcs',
+    weightKg: 1.6,
+    variants: [
+      { label: '12" (1.2kg)', retailPrice: 1490, bulkPrice: 1220, weightKg: 1.2 },
+      { label: '14" (1.6kg)', retailPrice: 1850, bulkPrice: 1520, weightKg: 1.6 },
+      { label: '16" (2.2kg)', retailPrice: 2490, bulkPrice: 2050, weightKg: 2.2 },
+    ],
     image: '/images/brass-pooja.jpg',
   },
   {
     id: 'brass-pooja-thali',
-    name: 'Engraved Brass Pooja Thali & Akhand Diya Set',
+    name: 'Engraved Brass Pooja Thali & Diya Set',
     category: 'Pooja',
     tag: 'FESTIVE & TEMPLE',
-    spec: '7-piece set: Thali, Kalash, Diya, Bell, Panchpatra',
+    spec: 'Thali, Kalash, Akhand Diya, Bell & Panchpatra',
+    inStock: true,
+    enabled: true,
     retailPrice: 1290,
     bulkPrice: 990,
     bulkMin: '6+ sets',
+    weightKg: 1.1,
+    variants: [
+      { label: '9" (5-Pc)', retailPrice: 890, bulkPrice: 690, weightKg: 0.8 },
+      { label: '11" (7-Pc)', retailPrice: 1290, bulkPrice: 990, weightKg: 1.1 },
+    ],
     image: '/images/brass-pooja.jpg',
   },
   {
     id: 'copper-matka-5l',
-    name: 'Hammered Pure Copper (Tamba) Water Matka (5L)',
+    name: 'Hammered Pure Copper (Tamba) Matka',
     category: 'Copper',
     tag: 'AYURVEDIC WELLNESS',
     spec: '99.7% pure tamba with brass tap & stand',
+    inStock: true,
+    enabled: true,
     retailPrice: 2650,
     bulkPrice: 2150,
     bulkMin: '4+ pcs',
+    weightKg: 2.3,
+    variants: [
+      { label: '3L', retailPrice: 2150, bulkPrice: 1750, weightKg: 1.8 },
+      { label: '5L', retailPrice: 2650, bulkPrice: 2150, weightKg: 2.3 },
+      { label: '8L', retailPrice: 3490, bulkPrice: 2890, weightKg: 3.4 },
+    ],
     image: '/images/tamba-copper.jpg',
   },
   {
@@ -272,10 +390,17 @@ export const PRODUCTS = [
     name: 'Joint-Free Hammered Tamba Bottle & Glass Set',
     category: 'Copper',
     tag: 'BEST SELLER · PURE TAMBA',
-    spec: '1L hammered tamba bottle + 2 hammered copper glasses',
+    spec: '1L hammered tamba bottle + hammered copper glasses',
+    inStock: true,
+    enabled: true,
     retailPrice: 990,
     bulkPrice: 760,
     bulkMin: '12+ sets',
+    weightKg: 0.8,
+    variants: [
+      { label: '1 Bottle', retailPrice: 649, bulkPrice: 485, weightKg: 0.45 },
+      { label: '1 Bottle + 2 Glass', retailPrice: 990, bulkPrice: 760, weightKg: 0.8 },
+    ],
     image: '/images/tamba-copper.jpg',
   },
   {
@@ -284,9 +409,12 @@ export const PRODUCTS = [
     category: 'Marriage',
     tag: 'SHADI & KANYADAN SPECIAL',
     spec: 'Steel dinnerware, cooker, brass thali, tamba matka & canisters',
+    inStock: true,
+    enabled: true,
     retailPrice: 22500,
     bulkPrice: 19500,
     bulkMin: '2+ packages',
+    weightKg: 26,
     image: '/images/marriage-set.jpg',
   },
   {
@@ -295,9 +423,12 @@ export const PRODUCTS = [
     category: 'Pooja',
     tag: 'DAILY & GRIHA PRAVESH',
     spec: 'Pure tamba & brass puja vessel set · Easy-clean finish',
+    inStock: true,
+    enabled: true,
     retailPrice: 790,
     bulkPrice: 595,
     bulkMin: '10+ sets',
+    weightKg: 0.7,
     image: '/images/tamba-copper.jpg',
   },
   {
@@ -306,9 +437,12 @@ export const PRODUCTS = [
     category: 'Gifting',
     tag: 'WEDDING RETURN GIFT',
     spec: 'Hammered bowls/glasses + red velvet festive gift box',
+    inStock: true,
+    enabled: true,
     retailPrice: 890,
     bulkPrice: 650,
     bulkMin: '15+ boxes',
+    weightKg: 0.75,
     image: '/images/marriage-set.jpg',
   },
   {
@@ -317,9 +451,12 @@ export const PRODUCTS = [
     category: 'Gifting',
     tag: 'HOUSEWARMING FAVOURITE',
     spec: '7 spice cups + mirror steel thali + gift ribbon wrap',
+    inStock: true,
+    enabled: true,
     retailPrice: 749,
     bulkPrice: 560,
     bulkMin: '10+ pcs',
+    weightKg: 1.1,
     image: '/images/steel-utensils.jpg',
   },
 ];
