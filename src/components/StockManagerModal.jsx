@@ -71,7 +71,7 @@ export default function StockManagerModal({ open, onClose, overrides, onSaveOver
             <input
               type="password"
               inputMode="numeric"
-              placeholder="Enter Owner PIN (default: 7067)"
+              placeholder="Enter Owner PIN (default:1234)"
               value={pin}
               onChange={(e) => {
                 setPinError('');
