@@ -39,6 +39,13 @@ import {
 } from './data/catalog';
 import SmartImage from './components/SmartImage';
 import CartDrawer from './components/CartDrawer';
+import {
+  cleanPhoneDigits,
+  validateAddress,
+  validateEmailOptional,
+  validateName,
+  validatePhone10,
+} from './utils/validation';
 import './styles.css';
 
 const FILTER_TABS = ['All', 'Steel', 'Aluminium', 'Brass', 'Copper', 'Marriage', 'Pooja', 'Gifting'];
@@ -73,6 +80,7 @@ function App() {
     message: '',
   });
   const [queryState, setQueryState] = useState({ status: 'idle', note: '' }); // 'idle' | 'sending' | 'sent' | 'fallback'
+  const [queryError, setQueryError] = useState('');
 
   const activeSlide = HERO_SLIDES[slideIdx];
   const isMinimized = scrollY > 260;
@@ -192,7 +200,19 @@ function App() {
 
   const handleQuerySubmit = async (e) => {
     e.preventDefault();
-    if (!queryForm.name.trim() || !queryForm.phone.trim() || !queryForm.address.trim() || !queryForm.message.trim()) return;
+    const err =
+      validateName(queryForm.name) ||
+      validatePhone10(queryForm.phone, 'Phone number') ||
+      validateAddress(queryForm.address) ||
+      validateEmailOptional(queryForm.email) ||
+      (queryForm.message.trim().length < 5 ? 'Please enter your query message (at least 5 characters).' : '');
+
+    if (err) {
+      setQueryError(err);
+      return;
+    }
+    setQueryError('');
+
     const accessKey = import.meta.env.VITE_WEB3FORMS_KEY;
     if (!accessKey) {
       setQueryState({ status: 'fallback', note: 'Use the Email App or WhatsApp button below to send directly.' });
@@ -1034,20 +1054,30 @@ function App() {
                       <input
                         type="text"
                         required
+                        minLength={2}
                         placeholder="Manoj / Customer Name"
                         value={queryForm.name}
-                        onChange={(e) => setQueryForm({ ...queryForm, name: e.target.value })}
+                        onChange={(e) => {
+                          setQueryError('');
+                          setQueryForm({ ...queryForm, name: e.target.value });
+                        }}
                       />
                     </label>
                     <label>
-                      <span>Phone Number *</span>
+                      <span>10-Digit Phone Number *</span>
                       <input
                         type="tel"
                         required
-                        minLength={10}
+                        inputMode="numeric"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
+                        title="Enter a 10-digit mobile number"
                         placeholder="98XXXXXXXX"
                         value={queryForm.phone}
-                        onChange={(e) => setQueryForm({ ...queryForm, phone: e.target.value })}
+                        onChange={(e) => {
+                          setQueryError('');
+                          setQueryForm({ ...queryForm, phone: cleanPhoneDigits(e.target.value) });
+                        }}
                       />
                     </label>
                   </div>
@@ -1058,9 +1088,13 @@ function App() {
                       <input
                         type="text"
                         required
+                        minLength={8}
                         placeholder="Gwalior / Morena, MP"
                         value={queryForm.address}
-                        onChange={(e) => setQueryForm({ ...queryForm, address: e.target.value })}
+                        onChange={(e) => {
+                          setQueryError('');
+                          setQueryForm({ ...queryForm, address: e.target.value });
+                        }}
                       />
                     </label>
                     <label>
@@ -1069,7 +1103,10 @@ function App() {
                         type="email"
                         placeholder="name@example.com"
                         value={queryForm.email}
-                        onChange={(e) => setQueryForm({ ...queryForm, email: e.target.value })}
+                        onChange={(e) => {
+                          setQueryError('');
+                          setQueryForm({ ...queryForm, email: e.target.value });
+                        }}
                       />
                     </label>
                   </div>
@@ -1085,15 +1122,21 @@ function App() {
                   </label>
 
                   <label>
-                    <span>Message</span>
+                    <span>Message *</span>
                     <textarea
                       rows={5}
                       required
+                      minLength={5}
                       placeholder="Tell us what utensils (Steel, Aluminium, Brass, Copper), quantity (retail or bulk), or gifting set you need..."
                       value={queryForm.message}
-                      onChange={(e) => setQueryForm({ ...queryForm, message: e.target.value })}
+                      onChange={(e) => {
+                        setQueryError('');
+                        setQueryForm({ ...queryForm, message: e.target.value });
+                      }}
                     />
                   </label>
+
+                  {queryError && <p className="form-error-msg">{queryError}</p>}
 
                   <button type="submit" className="gradient-submit-btn" disabled={queryState.status === 'sending'}>
                     <Send size={16} />

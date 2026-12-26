@@ -14,6 +14,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { SHOP_CONFIG, orderWaLink } from '../data/catalog';
+import { cleanPhoneDigits, validateAddress, validateName, validatePhone10 } from '../utils/validation';
 
 const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
@@ -49,6 +50,7 @@ export default function CartDrawer({
   const [claimedPaid, setClaimedPaid] = useState(true);
   const [upiRef, setUpiRef] = useState('');
   const [upiCopied, setUpiCopied] = useState(false);
+  const [formError, setFormError] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -133,15 +135,19 @@ export default function CartDrawer({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (
-      !items.length ||
-      !customer.name.trim() ||
-      !customer.phone.trim() ||
-      !customer.deliveryPhone.trim() ||
-      !customer.address.trim()
-    ) {
+    if (!items.length) return;
+
+    const err =
+      validateName(customer.name) ||
+      validatePhone10(customer.phone, 'Phone number') ||
+      validatePhone10(customer.deliveryPhone, 'Delivery phone number') ||
+      validateAddress(customer.address);
+
+    if (err) {
+      setFormError(err);
       return;
     }
+    setFormError('');
     const orderId = getNextOrderId();
     const message = buildOrderMessage(orderId);
     const whatsappUrl = orderWaLink(message);
@@ -305,25 +311,41 @@ export default function CartDrawer({
               <input
                 type="text"
                 required
+                minLength={2}
                 placeholder="Your Full Name *"
                 value={customer.name}
-                onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setCustomer({ ...customer, name: e.target.value });
+                }}
               />
               <input
                 type="tel"
                 required
-                minLength={10}
-                placeholder="Phone / WhatsApp Number *"
+                inputMode="numeric"
+                pattern="[0-9]{10}"
+                maxLength={10}
+                title="Enter a 10-digit mobile number"
+                placeholder="10-Digit Phone / WhatsApp Number *"
                 value={customer.phone}
-                onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setCustomer({ ...customer, phone: cleanPhoneDigits(e.target.value) });
+                }}
               />
               <input
                 type="tel"
                 required
-                minLength={10}
-                placeholder="Delivery Contact Phone Number *"
+                inputMode="numeric"
+                pattern="[0-9]{10}"
+                maxLength={10}
+                title="Enter a 10-digit delivery phone number"
+                placeholder="10-Digit Delivery Contact Phone *"
                 value={customer.deliveryPhone}
-                onChange={(e) => setCustomer({ ...customer, deliveryPhone: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setCustomer({ ...customer, deliveryPhone: cleanPhoneDigits(e.target.value) });
+                }}
               />
               <select
                 required
@@ -338,9 +360,13 @@ export default function CartDrawer({
               <input
                 type="text"
                 required
+                minLength={8}
                 placeholder="Full Address / City & Pincode *"
                 value={customer.address}
-                onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setCustomer({ ...customer, address: e.target.value });
+                }}
               />
 
               {/* PAYMENT SELECTION: UPI QR OR COD */}
@@ -408,6 +434,7 @@ export default function CartDrawer({
                 value={customer.notes}
                 onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
               />
+              {formError && <p className="form-error-msg">{formError}</p>}
               <button type="submit" className="btn btn-dark submit-order-btn">
                 <MessageCircle size={16} /> Place Order on WhatsApp · {formatINR(subtotal)}
               </button>
