@@ -217,7 +217,7 @@ export default function CartDrawer({
             <pre className="order-summary-box">{submittedOrder.message}</pre>
             <div className="success-actions">
               <a className="btn btn-dark" href={submittedOrder.whatsappUrl} target="_blank" rel="noreferrer">
-                <MessageCircle size={17} /> Send Order on WhatsApp (9179064410)
+                <MessageCircle size={17} /> Send Order on WhatsApp (9755766739)
               </a>
               <button type="button" className="btn btn-outline" onClick={handleCopy}>
                 {copied ? <Check size={16} /> : <Copy size={16} />}

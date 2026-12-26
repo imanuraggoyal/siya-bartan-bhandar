@@ -2,7 +2,7 @@ export const SHOP_CONFIG = {
   name: 'Siya Bartan Bhandar',
   tagline: 'STEEL · ALUMINIUM · BRASS · COPPER',
   whatsappNumber: '919755766739',
-  orderWhatsappNumber: '919179064410',
+  orderWhatsappNumber: '919755766739',
   upiId: 'Q258339318@ybl',
   upiQrImage: '/images/upi-qr.png',
   email: 'shubhamgoyal1995@gmail.com',
