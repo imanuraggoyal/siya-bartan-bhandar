@@ -20,7 +20,7 @@ export default function StockManagerModal({ open, onClose, overrides, onSaveOver
       setPinError('');
       setDraft(overrides || {});
     } else {
-      setPinError('Incorrect Owner PIN (default: 7067)');
+      setPinError('Incorrect Owner PIN (default: 1234)');
     }
   };
 
