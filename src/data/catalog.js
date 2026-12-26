@@ -4,8 +4,8 @@ export const SHOP_CONFIG = {
   whatsappNumber: '919755766739',
   orderWhatsappNumber: '919179064410',
   upiId: 'Q258339318@ybl',
-  upiQrImage: '/images/upi-qr.jpg',
-  email: 'shubhamgoysl1995@gmail.com',
+  upiQrImage: '/images/upi-qr.png',
+  email: 'shubhamgoyal1995@gmail.com',
   contacts: [
     { name: 'Manoj Goyal', phone: '9893137067', tel: '+919893137067' },
     { name: 'Shubham Goyal', phone: '9755766739', tel: '+919755766739' },
